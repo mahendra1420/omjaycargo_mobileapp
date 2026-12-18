@@ -104,7 +104,23 @@ class Helper {
     return pdfUrl;
   }
 
-  static Future<void> openPdfUrl(BuildContext context, String pdfUrl) async {
+  /// Appends a `v=<timestamp>` query parameter so external browsers do not
+  /// serve a stale cached PDF when the server overwrites the same static file.
+  static String appendCacheBuster(String url, {int? timestampMillis}) {
+    final trimmed = url.trim();
+    final uri = Uri.tryParse(trimmed);
+    if (uri == null) return trimmed;
+    final query = Map<String, String>.from(uri.queryParameters);
+    query['v'] =
+        (timestampMillis ?? DateTime.now().millisecondsSinceEpoch).toString();
+    return uri.replace(queryParameters: query).toString();
+  }
+
+  static Future<void> openPdfUrl(
+    BuildContext context,
+    String pdfUrl, {
+    bool bustCache = false,
+  }) async {
     final trimmedUrl = pdfUrl.trim();
     if (trimmedUrl.isEmpty) {
       showSnackBar('Error', 'PDF link is not available');
@@ -124,8 +140,15 @@ class Helper {
 
     try {
       final resolvedUrl = await resolvePdfUrl(trimmedUrl);
-      debugPrint('Opening PDF URL: $resolvedUrl');
-      final Uri uri = Uri.parse(resolvedUrl);
+      final parsed = Uri.tryParse(resolvedUrl);
+      final isStaticNewPdf = parsed != null &&
+          parsed.pathSegments.isNotEmpty &&
+          parsed.pathSegments.last.toLowerCase() == 'new.pdf';
+      final targetUrl = (bustCache || isStaticNewPdf)
+          ? appendCacheBuster(resolvedUrl)
+          : resolvedUrl;
+      debugPrint('Opening PDF URL: $targetUrl');
+      final Uri uri = Uri.parse(targetUrl);
 
       bool launched = false;
       if (await canLaunchUrl(uri)) {

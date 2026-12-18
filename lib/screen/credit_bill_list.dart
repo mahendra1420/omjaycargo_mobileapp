@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
 import 'package:omjaycargo/data/controller/credit_bill_controller.dart';
+import 'package:omjaycargo/data/models/credit_bill_model.dart';
 import 'package:omjaycargo/helpers/helper.dart';
 import '../assets/app_assets.dart';
 import '../assets/app_colors.dart';
@@ -10,7 +10,15 @@ import '../generated/l10n.dart';
 import 'package:intl/intl.dart';
 
 class CreditBillList extends StatefulWidget {
-  const CreditBillList({super.key});
+  final CreditBillController? controller;
+  final Future<void> Function(BuildContext context, String pdfUrl)?
+      openPdfOverride;
+
+  const CreditBillList({
+    super.key,
+    this.controller,
+    this.openPdfOverride,
+  });
 
   @override
   State<CreditBillList> createState() => _CreditBillListState();
@@ -19,13 +27,17 @@ class CreditBillList extends StatefulWidget {
 class _CreditBillListState extends State<CreditBillList> {
   final double buttonSize = 30;
 
-  final CreditBillController creditBillController = Get.put(CreditBillController());
+  late final CreditBillController creditBillController;
   String? businessName;
   String? agentCode;
 
   @override
   void initState() {
     super.initState();
+    creditBillController = widget.controller ??
+        (Get.isRegistered<CreditBillController>()
+            ? Get.find<CreditBillController>()
+            : Get.put(CreditBillController()));
     _initDashboard();
   }
   final TextEditingController _startDateCtrl = TextEditingController();
@@ -43,18 +55,46 @@ class _CreditBillListState extends State<CreditBillList> {
     }
   }
   void _initDashboard() async {
-    final userId = await PreferenceManager.getUserId();
-    if (userId != null) {
+    final userId = PreferenceManager.getUserId();
+    if (userId > 0) {
       await creditBillController.creditBill(
         userId.toString(),
         fromDate: "",
         billNo: "",
         startDate: "",
-        pageNo: "",
+        pageNo: "1",
       );
     }
     if (mounted) {
       setState(() {});
+    }
+  }
+
+  Future<void> _openInvoicePdf(Data bill) async {
+    final rootNav = Navigator.of(context, rootNavigator: true);
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(
+        child: CircularProgressIndicator(color: AppColors.secoundPrimary),
+      ),
+    );
+
+    String? pdfUrl;
+    try {
+      pdfUrl = await creditBillController.fetchInvoicePdfUrl(bill);
+    } finally {
+      if (rootNav.canPop()) {
+        rootNav.pop();
+      }
+    }
+
+    if (!mounted || pdfUrl == null || pdfUrl.isEmpty) return;
+
+    if (widget.openPdfOverride != null) {
+      await widget.openPdfOverride!(context, pdfUrl);
+    } else {
+      await Helper.openPdfUrl(context, pdfUrl, bustCache: true);
     }
   }
 
@@ -163,8 +203,8 @@ class _CreditBillListState extends State<CreditBillList> {
                       onTap: () async {
                         FocusScope.of(context).unfocus();
                         final query = _searchController.text.trim();
-                        final userId = await PreferenceManager.getUserId();
-                        if (userId != null) {
+                        final userId = PreferenceManager.getUserId();
+                        if (userId > 0) {
                           await creditBillController.creditBill(
                             userId.toString(),
                             billNo: query.isNotEmpty ? query : null,
@@ -243,11 +283,7 @@ class _CreditBillListState extends State<CreditBillList> {
                             cgst: "${bill.cGST ?? 0}",
                             igst: "${bill.iGST ?? 0}",
                             totalAmt: "${bill.totalAmt ?? 0}",
-                            onIconTap: () {
-                              print("bill url -- > ${bill.pdfUrl}");
-                              Helper.openPdfUrl(context, bill.pdfUrl ?? "");
-
-                            },
+                            onIconTap: () => _openInvoicePdf(bill),
                           );
                         },
                       ),
@@ -273,232 +309,239 @@ class _CreditBillListState extends State<CreditBillList> {
     required VoidCallback onIconTap,
   }) {
     return Container(
-      margin: EdgeInsets.symmetric(horizontal: 10,vertical: 4),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.secoundPrimary, width: 2),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-        Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  height: 200,
-                  width: 10,
-                  decoration: BoxDecoration(
-                      color: AppColors.secoundPrimary,
-                      borderRadius: BorderRadius.only(bottomLeft: Radius.circular(8),topLeft:Radius.circular(8))
-                  ),
-                ),
-
-                Column(
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(10),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                width: 10,
+                color: AppColors.secoundPrimary,
+              ),
+              SizedBox(
+                width: 96,
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
-                      padding:  EdgeInsets.only(left: 6,right: 8,top: 12),
-                      child: Text(S.current.bill_no,style: TextStyle(
-                        color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 18
-                      ),),
+                      padding: const EdgeInsets.only(left: 6, right: 8, top: 12),
+                      child: Text(
+                        S.current.bill_no,
+                        style: const TextStyle(
+                          color: AppColors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
                     Container(
-                      height: 18,
-                      width: 90,
-                      decoration: BoxDecoration(
-                          color: AppColors.secoundPrimary,
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
                       ),
-                      child: Padding(
-                        padding: const EdgeInsets.only(left: 8.0),
-                        child: Text(billNo,style: TextStyle(color: AppColors.white,fontSize: 12),),
+                      color: AppColors.secoundPrimary,
+                      child: Text(
+                        billNo,
+                        style: const TextStyle(
+                          color: AppColors.white,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                     Padding(
-                      padding:  EdgeInsets.only(left: 6,right: 8,top: 12),
-                      child: Text(S.current.bill_date,style: TextStyle(
-                          color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 18
-                      ),),
+                      padding: const EdgeInsets.only(left: 6, right: 8, top: 12),
+                      child: Text(
+                        S.current.bill_date,
+                        style: const TextStyle(
+                          color: AppColors.black,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 4.0,horizontal: 8),
-                      child: Text(billDate,style: TextStyle(
-                        fontSize: 11
-                      ),),
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 4,
+                        horizontal: 8,
+                      ),
+                      child: Text(
+                        billDate,
+                        style: const TextStyle(fontSize: 11),
+                      ),
                     ),
-
-                  ],
-                )
-              ],
-            ),
-
-
-
-
-
-          ],
-        ),
-       Container(
-         width: 0.8,
-         height: 200,
-         color: AppColors.secoundPrimary,
-       ),
-
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Padding(
-                    padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                    child: Text(S.current.is_voucher_created,style: TextStyle(
-                        color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                    ),),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2,top: 14),
-                    child: Text(isVoucherCreated,style: TextStyle(
-                        fontSize: 14
-                    ),),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(left: 10.0,top: 8),
-                child: Container(
-                  height: 1,
-                  width: 190,
-                  color: AppColors.black,
-                ),
-              ),
-              Row(
-                children: [
-                  Padding(
-                    padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                    child: Text(S.current.bill_amount,style: TextStyle(
-                        color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                    ),),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(left: 2,top: 14),
-                    child: Text(billAmount,style: TextStyle(
-                        fontSize: 14
-                    ),),
-                  ),
-
-
-
-                ],
-              ),
-
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                   Column(
-                     children: [
-                       Padding(
-                         padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                         child: Text(S.current.sgst,style: TextStyle(
-                             color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                         ),),
-                       ),
-                       Padding(
-                         padding: const EdgeInsets.only(left: 2,top: 0),
-                         child: Text(sgst,style: TextStyle(
-                             fontSize: 14
-                         ),),
-                       ),
-                     ],
-                   ),
-                    Helper.horizontalSpace(15),
-
-                    Column(
-                      children: [
-                        Padding(
-                          padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                          child: Text(S.current.cgst,style: TextStyle(
-                              color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                          ),),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 2,top: 0),
-                          child: Text(cgst,style: TextStyle(
-                              fontSize: 14
-                          ),),
-                        ),
-                      ],
-                    ),
-                    Helper.horizontalSpace(15),
-                    Column(
-                      children: [
-                        Padding(
-                          padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                          child: Text(S.current.igst,style: TextStyle(
-                              color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                          ),),
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.only(left: 2,top: 0),
-                          child: Text(igst,style: TextStyle(
-                              fontSize: 14
-                          ),),
-                        ),
-                      ],
-                    )
                   ],
                 ),
               ),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
+              Container(
+                width: 0.8,
+                color: AppColors.secoundPrimary,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Padding(
-                        padding:  EdgeInsets.only(left: 12,right: 8,top: 12),
-                        child: Text(S.current.total_amt,style: TextStyle(
-                            color: AppColors.black,fontWeight: FontWeight.bold,fontSize: 16
-                        ),),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${S.current.is_voucher_created} ',
+                              style: const TextStyle(
+                                color: AppColors.black,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            isVoucherCreated,
+                            style: const TextStyle(fontSize: 13.5),
+                          ),
+                        ],
                       ),
-                      Padding(
-                        padding: const EdgeInsets.only(left: 12,top: 0),
-                        child: Text(totalAmt,style: TextStyle(
-                            fontSize: 14
-                        ),),
+                      const SizedBox(height: 6),
+                      Container(height: 1, color: AppColors.black),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '${S.current.bill_amount} ',
+                              style: const TextStyle(
+                                color: AppColors.black,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                          ),
+                          Flexible(
+                            child: Text(
+                              billAmount,
+                              style: const TextStyle(fontSize: 13.5),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  S.current.sgst,
+                                  style: const TextStyle(
+                                    color: AppColors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                Text(
+                                  sgst,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  S.current.cgst,
+                                  style: const TextStyle(
+                                    color: AppColors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                Text(
+                                  cgst,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          Expanded(
+                            child: Column(
+                              children: [
+                                Text(
+                                  S.current.igst,
+                                  style: const TextStyle(
+                                    color: AppColors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14,
+                                  ),
+                                ),
+                                Text(
+                                  igst,
+                                  style: const TextStyle(fontSize: 12.5),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  S.current.total_amt,
+                                  style: const TextStyle(
+                                    color: AppColors.black,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 14.5,
+                                  ),
+                                ),
+                                Text(
+                                  totalAmt,
+                                  style: const TextStyle(fontSize: 13.5),
+                                ),
+                              ],
+                            ),
+                          ),
+                          GestureDetector(
+                            onTap: onIconTap,
+                            child: Container(
+                              padding: const EdgeInsets.all(6),
+                              decoration: BoxDecoration(
+                                border: Border.all(
+                                  color: AppColors.secoundPrimary,
+                                  width: 1.5,
+                                ),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: const Icon(
+                                Icons.copy,
+                                color: Colors.red,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
-                  Helper.horizontalSpace(96),
-                  Align(
-                    alignment: Alignment.bottomRight,
-                    child: GestureDetector(
-                      onTap: onIconTap,
-                      child: Container(
-                        margin: const EdgeInsets.only(top: 8),
-                        padding: const EdgeInsets.all(6),
-                        decoration: BoxDecoration(
-                          border: Border.all(color: AppColors.secoundPrimary,width: 1.5),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(Icons.copy, color: Colors.red, size: 20),
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-
-
-
             ],
-          )
-
-
-        ],
+          ),
+        ),
       ),
     );
   }
@@ -650,8 +693,8 @@ class _CreditBillListState extends State<CreditBillList> {
                           ),
                           onPressed: () async {
                             Navigator.pop(context);
-                            final userId = await PreferenceManager.getUserId();
-                            if (userId != null) {
+                            final userId = PreferenceManager.getUserId();
+                            if (userId > 0) {
                               await creditBillController.creditBill(
                                 userId.toString(),
                                 startDate: _startDateCtrl.text,

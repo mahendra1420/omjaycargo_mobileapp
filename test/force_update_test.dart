@@ -161,37 +161,55 @@ void main() {
       expect(result.latestVersionCode, 8);
     });
 
-    test('requires force update when APK version code does not match API',
+    test('requires force update only when installed versionCode is less than required versionCode',
         () async {
-      final repo = _createTestRepository(
-        packageInfo: _fakePackageInfo(
-          packageName: 'com.omjaycargo.android',
-          version: '1.7.0',
-          buildNumber: '8',
-        ),
-        handler: (_) async => _jsonResponse({
-          'result': true,
-          'message': 'OK',
-          'data': {
-            'android_version_code': 9,
-            'android_version_name': '1.8.0',
-            'package_name': '',
-            'is_force_update': true,
-            'update_title': 'Update Required',
-            'update_message': 'Please install version 1.8.0.',
-          },
-        }),
-      );
+      Future<AppVersionCheckResult> checkForBuild(
+        String buildNumber,
+        String versionName,
+      ) async {
+        final repo = _createTestRepository(
+          packageInfo: _fakePackageInfo(
+            packageName: 'com.omjaycargo.android',
+            version: versionName,
+            buildNumber: buildNumber,
+          ),
+          handler: (_) async => _jsonResponse({
+            'result': true,
+            'message': 'OK',
+            'data': {
+              'android_version_code': 10,
+              'android_version_name': '1.7.3',
+              'package_name': '',
+              'is_force_update': true,
+              'update_title': 'Update Required',
+              'update_message': 'Please install version 1.7.3.',
+            },
+          }),
+        );
+        return repo.checkAppVersion();
+      }
 
-      final result = await repo.checkAppVersion();
-
-      expect(result.requiresForceUpdate, isTrue);
-      expect(result.packageName, 'com.omjaycargo.android');
+      // 1.7.2 (9) < 1.7.3 (10) -> Force Update
+      final lowerResult = await checkForBuild('9', '1.7.2');
+      expect(lowerResult.requiresForceUpdate, isTrue);
+      expect(lowerResult.packageName, 'com.omjaycargo.android');
       expect(
-        result.storeUri.toString(),
+        lowerResult.storeUri.toString(),
         'https://play.google.com/store/apps/details?id=com.omjaycargo.android',
       );
-      expect(result.updateTitle, 'Update Required');
+      expect(lowerResult.updateTitle, 'Update Required');
+
+      // 1.7.3 (10) == 1.7.3 (10) -> Allow
+      final equalResult = await checkForBuild('10', '1.7.3');
+      expect(equalResult.requiresForceUpdate, isFalse);
+
+      // 1.7.4 (11) > 1.7.3 (10) -> Allow
+      final newerResult = await checkForBuild('11', '1.7.4');
+      expect(newerResult.requiresForceUpdate, isFalse);
+
+      // 1.8.0 (12) > 1.7.3 (10) -> Allow
+      final muchNewerResult = await checkForBuild('12', '1.8.0');
+      expect(muchNewerResult.requiresForceUpdate, isFalse);
     });
 
     test('respects is_force_update = false even when version code differs',

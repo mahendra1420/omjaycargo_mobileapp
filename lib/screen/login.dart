@@ -5,12 +5,51 @@ import 'package:omjaycargo/helpers/helper.dart';
 import '../data/controller/user_controller.dart';
 import '../generated/l10n.dart';
 
-class LoginScreen extends StatelessWidget {
-  LoginScreen({super.key});
+class LoginScreen extends StatefulWidget {
+  final String? initialMessage;
 
+  const LoginScreen({super.key, this.initialMessage});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> {
   final UserController userController = Get.put(UserController());
-  final TextEditingController emailController = TextEditingController(text: "genius@gmail.com");
-  final TextEditingController passwordController = TextEditingController(text: "12345678");
+  final TextEditingController emailController =
+      TextEditingController();
+  final TextEditingController passwordController =
+      TextEditingController();
+  bool _obscurePassword = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final initialMessage = widget.initialMessage?.trim();
+    if (initialMessage != null && initialMessage.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final messenger = ScaffoldMessenger.maybeOf(context) ??
+            Helper.scaffoldMessengerKey.currentState;
+        messenger
+          ?..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(initialMessage),
+              backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    emailController.dispose();
+    passwordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -134,12 +173,23 @@ class LoginScreen extends StatelessWidget {
                                 Helper.verticalSpace(10),
                                 TextField(
                                   controller: passwordController,
-                                  obscureText: true,
+                                  obscureText: _obscurePassword,
                                   decoration: InputDecoration(
                                     prefixIcon: const Icon(Icons.key,
                                         color: Colors.red),
-                                    suffixIcon: const Icon(Icons.visibility,
-                                        color: Colors.grey),
+                                    suffixIcon: IconButton(
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscurePassword = !_obscurePassword;
+                                        });
+                                      },
+                                      icon: Icon(
+                                        _obscurePassword
+                                            ? Icons.visibility
+                                            : Icons.visibility_off,
+                                        color: Colors.grey,
+                                      ),
+                                    ),
                                     hintText: S.current.password,
                                     filled: true,
                                     fillColor: Colors.white,

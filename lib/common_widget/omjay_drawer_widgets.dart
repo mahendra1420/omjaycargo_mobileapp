@@ -1,0 +1,213 @@
+import 'package:flutter/material.dart';
+import 'package:omjaycargo/assets/app_colors.dart';
+
+/// Outlined rounded-square icon badge used across the OmJay Cargo drawer.
+class OmJayDrawerIconBox extends StatelessWidget {
+  final IconData? icon;
+  final String? assetPath;
+
+  const OmJayDrawerIconBox({
+    super.key,
+    this.icon,
+    this.assetPath,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 34,
+      height: 34,
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(9),
+        border: Border.all(
+          color: AppColors.secoundPrimary,
+          width: 1.3,
+        ),
+      ),
+      padding: const EdgeInsets.all(6),
+      child: assetPath != null
+          ? Image.asset(
+              assetPath!,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Icon(
+                icon ?? Icons.circle_outlined,
+                color: AppColors.primary,
+                size: 18,
+              ),
+            )
+          : Icon(
+              icon ?? Icons.circle_outlined,
+              color: AppColors.primary,
+              size: 18,
+            ),
+    );
+  }
+}
+
+/// Top OmJay Cargo logo banner inside navigation drawers.
+class OmJayDrawerLogo extends StatelessWidget {
+  const OmJayDrawerLogo({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18,vertical: 14),
+        child: Image.asset(
+          'assets/images/img_logo.png',
+          height: 64,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => const Icon(
+            Icons.local_shipping,
+            size: 48,
+            color: AppColors.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Profile key-value row with a blue-bordered icon box, bold navy label,
+/// and dark value text.
+class OmJayDrawerInfoRow extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final double labelWidth;
+
+  const OmJayDrawerInfoRow({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.labelWidth = 76,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        OmJayDrawerIconBox(icon: icon),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: labelWidth,
+          child: Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.secoundPrimary,
+              fontSize: 14.5,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            value,
+            style: const TextStyle(
+              color: AppColors.black,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Elevated white drawer menu card with blue-bordered icon box and bold navy title.
+class OmJayDrawerMenuButton extends StatelessWidget {
+  final IconData icon;
+  final String? assetPath;
+  final String title;
+  final VoidCallback? onTap;
+
+  const OmJayDrawerMenuButton({
+    super.key,
+    required this.icon,
+    this.assetPath,
+    required this.title,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.08),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              OmJayDrawerIconBox(icon: icon, assetPath: assetPath),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14.5,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.secoundPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Bottom courier partners banner inside navigation drawers.
+class OmJayDrawerFooter extends StatelessWidget {
+  const OmJayDrawerFooter({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      child: Center(
+        child: Image.asset(
+          'assets/images/IMG_20251103_101032.png',
+          height: 154,
+          fit: BoxFit.contain,
+          errorBuilder: (_, __, ___) => const Column(
+            children: [
+              Text(
+                'Domestic & International Courier options',
+                style: TextStyle(fontSize: 10, color: Colors.black87),
+              ),
+              SizedBox(height: 4),
+              Text(
+                '1 PLATFORM',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.secoundPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

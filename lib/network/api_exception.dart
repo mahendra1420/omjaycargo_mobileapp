@@ -17,7 +17,9 @@ class ApiException implements Exception {
         final code = error.response?.statusCode;
         final data = error.response?.data;
         String msg = 'Server error';
-        if (data is Map) {
+        if (code == 413) {
+          msg = 'Uploaded file is too large for the server. Please use a smaller image.';
+        } else if (data is Map) {
           final rawMsg = data['message']?.toString();
           final errors = data['errors'];
           if (errors is Map && errors.isNotEmpty) {

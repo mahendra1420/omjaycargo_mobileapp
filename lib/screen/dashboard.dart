@@ -1,28 +1,49 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/omjay_drawer_widgets.dart';
 import 'package:omjaycargo/data/controller/dashboard_controller.dart';
+import 'package:omjaycargo/data/repository/app_setting_repository.dart';
 import 'package:omjaycargo/helpers/helper.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../data/shared_preference.dart';
 import '../generated/l10n.dart';
 import '../helpers/screen_constant.dart';
 import '../staff/services/auth_service.dart';
 import 'login.dart';
+import 'my_profile_screen.dart';
 
 class Dashboard extends StatefulWidget {
-  const Dashboard({super.key});
+  final Future<void> Function(String text)? shareTextOverride;
+  final Future<bool> Function(Uri uri)? rateUrlLauncherOverride;
+
+  const Dashboard({
+    super.key,
+    this.shareTextOverride,
+    this.rateUrlLauncherOverride,
+  });
 
   @override
   State<Dashboard> createState() => _DashboardState();
 }
 
 class _DashboardState extends State<Dashboard> {
+  static const MethodChannel _appActionsChannel =
+      MethodChannel('com.omjaycargo.android/app_actions');
+  static const String _playStoreUrl =
+      'https://play.google.com/store/apps/details?id=${AppSettingRepository.defaultPackageName}';
+  static const String _shareRecommendationText =
+      'Let me recommend you this application\n\n$_playStoreUrl';
+
   final double buttonSize = 30;
   final DashboardController dashboardController = Get.put(DashboardController());
   String? businessName;
   String? agentCode;
+  String? phoneNumber;
+  String? email;
 
   @override
   void initState() {
@@ -31,15 +52,111 @@ class _DashboardState extends State<Dashboard> {
   }
 
   void _initDashboard() async {
-    final userId = await PreferenceManager.getUserId();
-    businessName = await PreferenceManager.getFirstName();
-    agentCode = await PreferenceManager.getAgentCode();
-    if (userId != null) {
+    final userId = PreferenceManager.getUserId();
+    businessName = PreferenceManager.getFirstName();
+    agentCode = PreferenceManager.getAgentCode();
+    phoneNumber = PreferenceManager.getPhoneNumber();
+    email = PreferenceManager.getEmail();
+    if (userId != 0) {
       await dashboardController.dashboard(userId.toString());
     }
-    setState(() {});
+    if (mounted) {
+      setState(() {});
+    }
   }
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  Future<void> _shareApp() async {
+    Navigator.pop(context);
+    if (widget.shareTextOverride != null) {
+      await widget.shareTextOverride!(_shareRecommendationText);
+      return;
+    }
+    try {
+      await _appActionsChannel.invokeMethod<bool>('shareText', {
+        'subject': 'OmJay Cargo',
+        'text': _shareRecommendationText,
+      });
+    } on MissingPluginException {
+      await Clipboard.setData(
+        const ClipboardData(text: _shareRecommendationText),
+      );
+      if (!mounted) return;
+      Helper.showSnackBar('Share', 'App recommendation copied to clipboard');
+    } catch (_) {
+      if (!mounted) return;
+      Helper.showSnackBar('Error', 'Unable to open share dialog');
+    }
+  }
+
+  Future<void> _rateApp() async {
+    Navigator.pop(context);
+    final marketUri = Uri.parse(
+      'market://details?id=${AppSettingRepository.defaultPackageName}',
+    );
+    final webUri = AppVersionCheckResult.buildStoreUri(
+      AppSettingRepository.defaultPackageName,
+    );
+
+    if (widget.rateUrlLauncherOverride != null) {
+      final launched = await widget.rateUrlLauncherOverride!(marketUri);
+      if (!launched) {
+        await widget.rateUrlLauncherOverride!(webUri);
+      }
+      return;
+    }
+
+    try {
+      var launched = false;
+      if (await canLaunchUrl(marketUri)) {
+        launched = await launchUrl(
+          marketUri,
+          mode: LaunchMode.externalApplication,
+        );
+      }
+      if (!launched) {
+        if (await canLaunchUrl(webUri)) {
+          launched = await launchUrl(
+            webUri,
+            mode: LaunchMode.externalApplication,
+          );
+        }
+        if (!launched) {
+          launched = await launchUrl(
+            webUri,
+            mode: LaunchMode.platformDefault,
+          );
+        }
+      }
+      if (!launched && mounted) {
+        Helper.showSnackBar(
+          'Error',
+          'Could not open Play Store link',
+          backgroundColor: AppColors.errorColor,
+        );
+      }
+    } catch (_) {
+      if (!mounted) return;
+      Helper.showSnackBar(
+        'Error',
+        'Could not open Play Store link',
+        backgroundColor: AppColors.errorColor,
+      );
+    }
+  }
+
+  Future<void> _handleLogout() async {
+    await AuthService().signOut();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(
+        builder: (_) => const LoginScreen(
+          initialMessage: 'Logout successfully',
+        ),
+      ),
+      (_) => false,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -84,17 +201,20 @@ class _DashboardState extends State<Dashboard> {
             ),
           ),
           const Spacer(),
-          Container(
-            width: buttonSize,
-            height: buttonSize,
-            margin: const EdgeInsets.only(right: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: AppColors.bookingStatusCompleted),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(2.0),
-              child: Image.asset(AppAssets.icLogOut, height: 10, width: 10),
+          GestureDetector(
+            onTap: _handleLogout,
+            child: Container(
+              width: buttonSize,
+              height: buttonSize,
+              margin: const EdgeInsets.only(right: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: AppColors.bookingStatusCompleted),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(2.0),
+                child: Image.asset(AppAssets.icLogOut, height: 10, width: 10),
+              ),
             ),
           ),
         ],
@@ -114,7 +234,8 @@ class _DashboardState extends State<Dashboard> {
 
         return SafeArea(
           child: Center(
-            child: Column(
+            child: SingleChildScrollView(
+              child: Column(
               crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
@@ -271,6 +392,7 @@ class _DashboardState extends State<Dashboard> {
 
               ],
             ),
+            ),
           ),
         );
       }),
@@ -278,166 +400,107 @@ class _DashboardState extends State<Dashboard> {
   }
 
   Drawer _buildDrawer(BuildContext context) {
+    final displayName = (businessName != null && businessName!.trim().isNotEmpty)
+        ? businessName!.trim()
+        : 'Customer';
+    final displayPhone = (phoneNumber != null && phoneNumber!.trim().isNotEmpty)
+        ? phoneNumber!.trim()
+        : '—';
+    final displayEmail = (email != null && email!.trim().isNotEmpty)
+        ? email!.trim()
+        : '—';
+
     return Drawer(
       backgroundColor: Colors.white,
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
-
-            // 🔹 App Logo
-            Center(
-              child: Image.asset(AppAssets.icLogOut, height: 70),
-            ),
-            const SizedBox(height: 20),
-
-            // 🔹 User Info Section
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _infoRow(Icons.person, "Name :", "GENIUS ORTHO PVT LTD"),
-                  const SizedBox(height: 8),
-                  _infoRow(Icons.phone, "Phone :", "9033701239"),
-                  const SizedBox(height: 8),
-                  _infoRow(Icons.email, "Email :", "GENIUS@GMAIL.COM"),
-                ],
-              ),
-            ),
-
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Divider(thickness: 1),
-            ),
-
-            // 🔹 Drawer Buttons
-            _drawerButton(
-              icon: Icons.person_outline,
-              title: "My Profile",
-              onTap: () {
-                Navigator.of(context).pushNamed(AppScreen.rateCalculator);
-              },
-            ),
-            _drawerButton(
-              icon: Icons.share,
-              title: "Share",
-              onTap: () {
-                // Share logic
-              },
-            ),
-            _drawerButton(
-              icon: Icons.star,
-              title: "Rate",
-              onTap: () {},
-            ),
-            _drawerButton(
-              icon: Icons.logout,
-              title: "Log Out",
-              onTap: () async {
-                await AuthService().signOut();
-                if (!context.mounted) return;
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => LoginScreen()),
-                  (_) => false,
-                );
-              },
-            ),
-
-            const Spacer(),
-
-            // 🔹 Footer Logos
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                children: [
-                  const Text(
-                    "Domestic & International Courier options",
-                    style: TextStyle(fontSize: 10, color: Colors.black87),
-                  ),
-                  const SizedBox(height: 4),
-                  const Text(
-                    "1 PLATFORM",
-                    style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.red),
-                  ),
-                  const SizedBox(height: 6),
-                  Image.asset(AppAssets.icLogOut, height: 28, fit: BoxFit.contain),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerButton({required IconData icon, required String title, VoidCallback? onTap}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.shade300,
-                blurRadius: 6,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: Colors.red),
-              const SizedBox(width: 12),
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _infoRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: Colors.red, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              text: "$label ",
-              style: const TextStyle(
-                color: Colors.black,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-              children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.normal,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 18),
+                      const OmJayDrawerLogo(),
+                      const SizedBox(height: 22),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            OmJayDrawerInfoRow(
+                              icon: Icons.contact_mail_outlined,
+                              label: 'Name :',
+                              value: displayName,
+                              labelWidth: 68,
+                            ),
+                            const SizedBox(height: 12),
+                            OmJayDrawerInfoRow(
+                              icon: Icons.phone_in_talk_outlined,
+                              label: 'Phone :',
+                              value: displayPhone,
+                              labelWidth: 68,
+                            ),
+                            const SizedBox(height: 12),
+                            OmJayDrawerInfoRow(
+                              icon: Icons.mail_outline,
+                              label: 'Email :',
+                              value: displayEmail,
+                              labelWidth: 68,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Divider(
+                          thickness: 1,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.person_outline,
+                        title: 'My Profile',
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const MyProfileScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.ios_share_outlined,
+                        title: 'Share',
+                        onTap: _shareApp,
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.reviews_outlined,
+                        title: 'Rate',
+                        onTap: _rateApp,
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.logout,
+                        assetPath: AppAssets.icLogOut,
+                        title: 'Log Out',
+                        onTap: _handleLogout,
+                      ),
+                      const Spacer(),
+                      const OmJayDrawerFooter(),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
-      ],
+      ),
     );
   }
 

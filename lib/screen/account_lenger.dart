@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:get/get_core/src/get_main.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/controller/acount_ledger_contoller.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import '../assets/app_assets.dart';
 import '../data/shared_preference.dart';
 import '../generated/l10n.dart';
+import '../helpers/app_constant.dart';
 
 class AccountLedgerScreen extends StatefulWidget {
   const AccountLedgerScreen({Key? key}) : super(key: key);
@@ -17,46 +17,105 @@ class AccountLedgerScreen extends StatefulWidget {
 }
 
 class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
-  TextEditingController startDateCtrl = TextEditingController();
-  TextEditingController endDateCtrl = TextEditingController();
+  final TextEditingController startDateCtrl = TextEditingController();
+  final TextEditingController endDateCtrl = TextEditingController();
 
-  final AccountLedgerController accountLedgerController = Get.put(AccountLedgerController());
-  Future<void> pickDate(
-      BuildContext context,
-      TextEditingController controller,
-      ) async {
-    // ✅ Initialize locale data before formatting
+  final AccountLedgerController accountLedgerController =
+      Get.put(AccountLedgerController());
+
+  static DateTime? _parseDisplayDate(String value) {
+    final match = RegExp(r'^(\d{2})-(\d{2})-(\d{4})$').firstMatch(value.trim());
+    if (match == null) return null;
+    final day = int.parse(match.group(1)!);
+    final month = int.parse(match.group(2)!);
+    final year = int.parse(match.group(3)!);
+    return DateTime(year, month, day);
+  }
+
+  Future<void> _pickDate(
+    BuildContext context,
+    TextEditingController controller,
+  ) async {
+    // Initialize locale data before formatting
     await initializeDateFormatting();
+    if (!context.mounted) return;
 
-    DateTime? picked = await showDatePicker(
+    final dateFormat = DateFormat(Constant.commonDateFormat);
+    DateTime initialDate = DateTime.now();
+    if (controller.text.isNotEmpty) {
+      try {
+        initialDate = dateFormat.parseStrict(controller.text);
+      } catch (_) {
+        // Fall back to today when the existing text cannot be parsed.
+      }
+    }
+
+    final picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now(),
+      initialDate: initialDate,
       firstDate: DateTime(2000),
       lastDate: DateTime(2100),
     );
 
     if (picked != null) {
-      controller.text = DateFormat('yyyy-MM-dd').format(picked);
+      controller.text = dateFormat.format(picked);
     }
   }
 
-  Future<void> toDate(
-      BuildContext context,
-      TextEditingController controller,
-      ) async {
-    // ✅ Initialize locale data before formatting
-    await initializeDateFormatting();
-
-    DateTime? picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime.now(),
-      firstDate: DateTime(2000),
-      lastDate: DateTime(2100),
+  Widget _buildDateField({
+    required BuildContext context,
+    required String label,
+    required TextEditingController controller,
+  }) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: AppColors.black,
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(
+            height: 36,
+            child: TextFormField(
+              controller: controller,
+              readOnly: true,
+              onTap: () => _pickDate(context, controller),
+              decoration: InputDecoration(
+                hintText: Constant.commonDateFormat,
+                hintStyle: TextStyle(
+                  fontSize: 13,
+                  color: Colors.grey.shade500,
+                ),
+                floatingLabelBehavior: FloatingLabelBehavior.auto,
+                suffixIcon: const Icon(
+                  Icons.calendar_today,
+                  color: Colors.red,
+                  size: 18,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.black, width: 1.2),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+              ),
+              style: const TextStyle(fontSize: 14),
+            ),
+          ),
+        ],
+      ),
     );
-
-    if (picked != null) {
-      controller.text = DateFormat('yyyy-MM-dd').format(picked);
-    }
   }
 
 
@@ -125,103 +184,16 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
                     children: [
                       Row(
                         children: [
-                          // Start Date
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  S.current.start_date,
-                                  style: TextStyle(
-                                    color: AppColors.black,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-
-                                SizedBox(
-                                  height: 32, // set desired height
-                                  child:TextFormField(
-                                    controller: startDateCtrl,
-                                    readOnly: true,
-                                    onTap: () => pickDate(context, startDateCtrl),
-                                    decoration: InputDecoration(
-                                      floatingLabelBehavior: FloatingLabelBehavior.auto,
-                                      suffixIcon: const Icon(
-                                        Icons.calendar_today,
-                                        color: Colors.red,
-                                        size: 18,
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                        borderSide: const BorderSide(color: Colors.black, width: 1.2),
-                                      ),
-                                      focusedBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                        borderSide: const BorderSide(color: Colors.black, width: 1.5),
-                                      ),
-                                      contentPadding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6, // reduced height
-                                      ),
-                                    ),
-                                    style: const TextStyle(fontSize: 14),
-                                  ),
-
-                                ),
-                              ],
-                            ),
+                          _buildDateField(
+                            context: context,
+                            label: S.current.start_date,
+                            controller: startDateCtrl,
                           ),
                           const SizedBox(width: 12),
-                          // End Date
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  S.current.end_date,
-                                  style: TextStyle(
-                                    color: AppColors.black,
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-
-                                SizedBox(
-                                  height: 32, // set desired height
-                                  child:  SizedBox(
-                                    height: 32, // set desired height
-                                    child:TextFormField(
-                                      controller: endDateCtrl,
-                                      readOnly: true,
-                                      onTap: () => pickDate(context, endDateCtrl),
-                                      decoration: InputDecoration(
-                                        floatingLabelBehavior: FloatingLabelBehavior.auto,
-                                        suffixIcon: const Icon(
-                                          Icons.calendar_today,
-                                          color: Colors.red,
-                                          size: 18,
-                                        ),
-                                        enabledBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Colors.black, width: 1.2),
-                                        ),
-                                        focusedBorder: OutlineInputBorder(
-                                          borderRadius: BorderRadius.circular(8),
-                                          borderSide: const BorderSide(color: Colors.black, width: 1.5),
-                                        ),
-                                        contentPadding: const EdgeInsets.symmetric(
-                                          horizontal: 10,
-                                          vertical: 6, // reduced height
-                                        ),
-                                      ),
-                                      style: const TextStyle(fontSize: 14),
-                                    ),
-
-                                  ),
-                                ),
-                              ],
-                            ),
+                          _buildDateField(
+                            context: context,
+                            label: S.current.end_date,
+                            controller: endDateCtrl,
                           ),
                         ],
                       ),
@@ -232,17 +204,39 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(8),
                           onTap: () {
-                            if (startDateCtrl.text.isEmpty || endDateCtrl.text.isEmpty) {
+                            if (startDateCtrl.text.isEmpty ||
+                                endDateCtrl.text.isEmpty) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 const SnackBar(
                                   content: Text('Please select both dates'),
                                 ),
                               );
-                            } else {
-                              final userId =  PreferenceManager.getUserId();
-                              accountLedgerController.accountLedger(userId.toString(), startDateCtrl.text, endDateCtrl.text);
-                              print("url---->${accountLedgerController.accountLedgerResponse.value?.data?.url}");
+                              return;
                             }
+                            final startDate = _parseDisplayDate(
+                              startDateCtrl.text,
+                            );
+                            final endDate = _parseDisplayDate(
+                              endDateCtrl.text,
+                            );
+                            if (startDate != null &&
+                                endDate != null &&
+                                startDate.isAfter(endDate)) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text(
+                                    'Start date cannot be after end date',
+                                  ),
+                                ),
+                              );
+                              return;
+                            }
+                            final userId = PreferenceManager.getUserId();
+                            accountLedgerController.accountLedger(
+                              userId.toString(),
+                              startDateCtrl.text,
+                              endDateCtrl.text,
+                            );
                           },
                           child: Container(
                             decoration: BoxDecoration(

@@ -12,8 +12,12 @@ class AppUrl{
   static String creditBillInvoice = "$baseURL/credit_bill_invoice";
   static String accountLedger = "$baseURL/account_ledger";
   static String complains = "$baseURL/complains";
+  static String bulkComplain = "$baseURL/bulk_complain";
+  static String addMessage = "$baseURL/add_message";
+  static String messageChatList = "$baseURL/message_chat_list";
   static String complainCategory = "$baseURL/complain_category";
   static String complainSubCategory = "$baseURL/complain_sub_category";
+  static String addComplain = "$baseURL/add_complain";
   static String barcode = "$baseURL/barcode";
   static String servicesAvailability = "$baseURL/services_availability";
   static String changePassword = "$baseURL/change_password";
@@ -36,6 +40,12 @@ class AppUrl{
   static String leaveApplications = "$hrmsBaseURL/leave-applications";
   static String leaveApplicationsByEmployee(dynamic employeeId) =>
       "$hrmsBaseURL/leave-applications/$employeeId";
+
+  static String personalExpenses = "$hrmsBaseURL/personal-expenses";
+  static String personalExpensesByEmployee(dynamic employeeId) =>
+      "$hrmsBaseURL/personal-expenses/$employeeId";
+
+  static String hrmsProfile = "$hrmsBaseURL/profile";
 
   static String appSetting = "$hrmsBaseURL/customer/app_setting";
 }

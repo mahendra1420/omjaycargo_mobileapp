@@ -5,18 +5,30 @@ import '../models/account_ledger_model.dart';
 import '../repository/account_ledger_repository.dart';
 
 class AccountLedgerController extends GetxController {
-  final AccountLedgerRepository _accountLedgerRepository = AccountLedgerRepository();
+  final AccountLedgerRepository _accountLedgerRepository;
+
+  AccountLedgerController({AccountLedgerRepository? repository})
+      : _accountLedgerRepository = repository ?? AccountLedgerRepository();
 
   var isLoading = false.obs;
   var accountLedgerResponse = Rxn<AccountLedgerResponse>();
   var errorMessage = ''.obs;
 
-  Future<void> accountLedger(String customerId, String toDate, String fromDate) async {
+  /// Fetches the customer account ledger for `[fromDate, toDate]` (`yyyy-MM-dd` or `dd-MM-yyyy`).
+  Future<void> accountLedger(
+    String customerId,
+    String fromDate,
+    String toDate,
+  ) async {
     try {
       isLoading(true);
       errorMessage('');
 
-      final response = await _accountLedgerRepository.accountLedger(customerId, toDate, fromDate);
+      final response = await _accountLedgerRepository.accountLedger(
+        customerId,
+        fromDate,
+        toDate,
+      );
       accountLedgerResponse.value = response;
 
       if (response.result == true) {
@@ -24,7 +36,10 @@ class AccountLedgerController extends GetxController {
         if (url != null && url.isNotEmpty) {
           // ✅ Delay slightly to allow loader to hide first
           await Future.delayed(const Duration(milliseconds: 500));
-          Helper.openPdfUrl(Get.context!, url);
+          final ctx = Get.context;
+          if (ctx != null && ctx.mounted) {
+            Helper.openPdfUrl(ctx, url, bustCache: true);
+          }
         }
 
         Helper.showSnackBar(

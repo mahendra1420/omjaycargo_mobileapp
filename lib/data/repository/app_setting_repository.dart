@@ -137,12 +137,12 @@ class AppSettingRepository {
           apiPackageName.isNotEmpty ? apiPackageName : installedPackageName;
       final latestVersionCode = data.androidVersionCode;
       final forceEnabled = data.isForceUpdate ?? true;
-      final hasMismatch = installedVersionCode != null &&
+      final isUpdateRequired = installedVersionCode != null &&
           latestVersionCode != null &&
-          installedVersionCode != latestVersionCode;
+          installedVersionCode < latestVersionCode;
 
       return AppVersionCheckResult(
-        requiresForceUpdate: forceEnabled && hasMismatch,
+        requiresForceUpdate: forceEnabled && isUpdateRequired,
         installedVersionCode: installedVersionCode,
         installedVersionName: installedVersionName,
         packageName: resolvedPackageName,

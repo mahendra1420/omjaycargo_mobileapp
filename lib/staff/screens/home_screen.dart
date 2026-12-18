@@ -4,24 +4,30 @@ import 'package:intl/intl.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 
+import '../../common_widget/omjay_drawer_widgets.dart';
 import '../../screen/login.dart' as app_login;
 import '../models/clock_in_record.dart';
 import '../models/employee.dart';
+import '../models/hrms_profile.dart';
 import '../services/auth_service.dart';
 import '../services/face_match_service.dart';
 import '../services/firestore_service.dart';
+import '../services/hrms_profile_service.dart';
 import '../widgets/staff_ui.dart';
 import 'clock_in_screen.dart';
 import 'employees_screen.dart';
 import 'history_screen.dart';
 import 'leave_screen.dart';
+import 'personal_expense_screen.dart';
 import 'register_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final String? initialError;
   final AuthService? authService;
   final FirestoreService? firestoreService;
+  final HrmsProfileService? profileService;
   final Employee? initialEmployee;
+  final HrmsProfile? initialHrmsProfile;
   final bool? debugToolsOverride;
 
   const HomeScreen({
@@ -29,7 +35,9 @@ class HomeScreen extends StatefulWidget {
     this.initialError,
     this.authService,
     this.firestoreService,
+    this.profileService,
     this.initialEmployee,
+    this.initialHrmsProfile,
     this.debugToolsOverride,
   });
 
@@ -42,12 +50,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   late final AuthService _auth;
   late final FirestoreService _firestore;
+  late final HrmsProfileService _profileService;
 
   String? _initError;
   String? _profileError;
   bool _retrying = false;
   bool _loadingProfile = false;
   Employee? _employee;
+  HrmsProfile? _hrmsProfile;
   ClockInRecord? _todayAttendance;
 
   @override
@@ -56,9 +66,11 @@ class _HomeScreenState extends State<HomeScreen> {
     _initError = widget.initialError;
     _auth = widget.authService ?? AuthService();
     _firestore = widget.firestoreService ?? FirestoreService();
+    _profileService = widget.profileService ?? HrmsProfileService();
 
     if (widget.initialEmployee != null) {
       _employee = widget.initialEmployee;
+      _hrmsProfile = widget.initialHrmsProfile;
     } else {
       _loadProfile();
     }
@@ -88,9 +100,17 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       } catch (_) {}
 
+      HrmsProfile? hrmsProfile;
+      try {
+        hrmsProfile = await _profileService.getProfile(
+          email: emp?.email ?? user.email,
+        );
+      } catch (_) {}
+
       if (!mounted) return;
       setState(() {
         _employee = emp;
+        _hrmsProfile = hrmsProfile;
         _todayAttendance = todayRec;
         _loadingProfile = false;
         if (emp == null) {
@@ -169,9 +189,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final hasEmbeddings = _employee?.embeddingList.isNotEmpty ?? false;
     final canClockIn = engineReady && !_loadingProfile && hasEmbeddings;
     final showDebugTools = widget.debugToolsOverride ?? kDebugMode;
-    final staffName =
-        _employee?.name ?? _auth.currentUser?.displayName ?? 'Employee';
+    final hrmsProfile = _hrmsProfile;
+    final hrmsUser = hrmsProfile?.user;
+    final staffName = hrmsProfile?.displayName ??
+        (_employee?.name ?? _auth.currentUser?.displayName ?? 'Employee');
     final staffId = _employee?.id ?? _auth.currentUser?.uid ?? '';
+    final empCode = hrmsProfile?.employeeCode;
+    final branch = hrmsProfile?.branchName;
+    final department = hrmsProfile?.departmentName;
+    final staffSubtitle = [
+      if (empCode != null && empCode.isNotEmpty)
+        empCode
+      else if (staffId.isNotEmpty)
+        'ID: $staffId',
+      if (branch != null && branch.isNotEmpty) branch,
+      if (department != null && department.isNotEmpty) department,
+      if (empCode == null && branch == null && department == null)
+        if (hrmsUser != null && hrmsUser.id > 0)
+          'HRMS #${hrmsUser.id}'
+        else
+          'Staff',
+    ].join('  •  ');
 
     return Scaffold(
       key: _scaffoldKey,
@@ -256,12 +294,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    staffId.isNotEmpty
-                        ? 'ID: $staffId  •  Staff'
-                        : 'Signed in  •  Staff',
+                    staffSubtitle,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppColors.primary,
-                      fontSize: 15,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -446,6 +483,23 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
+                          OmJayActionTile(
+                            title: 'Personal Expenses',
+                            icon: Icons.receipt_long_outlined,
+                            accentColor: AppColors.secoundPrimary,
+                            iconColor: AppColors.secoundPrimary,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PersonalExpenseScreen(
+                                  employeeId: _employee?.id ??
+                                      _auth.currentUser?.uid,
+                                  email: _employee?.email ??
+                                      _auth.currentUser?.email,
+                                ),
+                              ),
+                            ),
+                          ),
                           if (showDebugTools) ...[
                             OmJayActionTile(
                               title: 'Test Face Match (Repeated)',
@@ -469,12 +523,13 @@ class _HomeScreenState extends State<HomeScreen> {
                               icon: Icons.account_circle_outlined,
                               accentColor: AppColors.secoundPrimary,
                               iconColor: AppColors.secoundPrimary,
-                              onTap: () async {
+                                onTap: () async {
                                 await Navigator.push(
                                   context,
                                   MaterialPageRoute(
                                     builder: (_) => EmployeesScreen(
                                       initialEmployee: _employee,
+                                      initialProfile: _hrmsProfile,
                                     ),
                                   ),
                                 );
@@ -497,6 +552,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               MaterialPageRoute(
                                 builder: (_) => EmployeesScreen(
                                   initialEmployee: _employee,
+                                  initialProfile: _hrmsProfile,
                                 ),
                               ),
                             );
@@ -504,13 +560,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           },
                         ),
                       ],
-                      if (showDebugTools || !hasEmbeddings) ...[
+                      if (!hasEmbeddings) ...[
                         const SizedBox(height: 10),
                         _buildLinkCard(
                           icon: Icons.face_retouching_natural,
-                          title: hasEmbeddings
-                              ? 'Update My Face Data'
-                              : 'Enroll My Face Data',
+                          title: 'Enroll My Face Data',
                           onTap: engineReady
                               ? () => _openRegisterOrEnroll(
                                     existingEmployee: _employee,
@@ -705,206 +759,178 @@ class _HomeScreenState extends State<HomeScreen> {
     required String staffId,
   }) {
     final user = _auth.currentUser;
-    final email = _employee?.email ?? user?.email ?? '';
-    final phone = _employee?.mobileNo ?? user?.mobileNo ?? '';
+    final email = _hrmsProfile?.displayEmail ?? _employee?.email ?? user?.email ?? '';
+    final phone = _hrmsProfile?.phoneNumber ?? _employee?.mobileNo ?? user?.mobileNo ?? '';
+    final empCode = _hrmsProfile?.employeeCode;
+    final branch = _hrmsProfile?.branchName;
+    final department = _hrmsProfile?.departmentName;
 
     return Drawer(
       backgroundColor: AppColors.white,
       child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const SizedBox(height: 20),
-            Center(
-              child: Image.asset(
-                AppAssets.icLogOut,
-                height: 64,
-                errorBuilder: (_, __, ___) => const Icon(
-                  Icons.local_shipping,
-                  size: 48,
-                  color: AppColors.primary,
-                ),
-              ),
-            ),
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _drawerInfoRow(Icons.person, 'Name :', staffName),
-                  const SizedBox(height: 8),
-                  _drawerInfoRow(Icons.badge_outlined, 'Staff ID :', staffId),
-                  if (phone.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _drawerInfoRow(Icons.phone, 'Phone :', phone),
-                  ],
-                  if (email.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    _drawerInfoRow(Icons.email, 'Email :', email),
-                  ],
-                ],
-              ),
-            ),
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: Divider(thickness: 1),
-            ),
-            _drawerButton(
-              icon: Icons.history,
-              title: 'Attendance History',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const HistoryScreen()),
-                );
-              },
-            ),
-            _drawerButton(
-              icon: Icons.event_note_outlined,
-              title: 'Leave & Leave History',
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => LeaveScreen(
-                      employeeId: _employee?.id ?? user?.uid,
-                      email: _employee?.email ?? user?.email,
-                    ),
-                  ),
-                );
-              },
-            ),
-            _drawerButton(
-              icon: Icons.account_circle_outlined,
-              title: 'My Profile & Face Data',
-              onTap: () async {
-                Navigator.pop(context);
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => EmployeesScreen(initialEmployee: _employee),
-                  ),
-                );
-                if (mounted) await _loadProfile();
-              },
-            ),
-            _drawerButton(
-              icon: Icons.logout,
-              title: 'Log Out',
-              onTap: () {
-                Navigator.pop(context);
-                _signOut();
-              },
-            ),
-            const Spacer(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Center(
-                child: Column(
-                  children: [
-                    const Text(
-                      'Domestic & International Courier options',
-                      style: TextStyle(fontSize: 10, color: Colors.black87),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      '1 PLATFORM',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: IntrinsicHeight(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 18),
+                      const Center(child: OmJayDrawerLogo()),
+                      const SizedBox(height: 22),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            OmJayDrawerInfoRow(
+                              icon: Icons.contact_mail_outlined,
+                              label: 'Name :',
+                              value: staffName,
+                              labelWidth: 96,
+                            ),
+                            const SizedBox(height: 12),
+                            OmJayDrawerInfoRow(
+                              icon: Icons.badge_outlined,
+                              label: 'Staff ID :',
+                              value: (empCode != null && empCode.isNotEmpty)
+                                  ? empCode
+                                  : staffId,
+                              labelWidth: 96,
+                            ),
+                            if (branch != null && branch.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              OmJayDrawerInfoRow(
+                                icon: Icons.business_outlined,
+                                label: 'Branch :',
+                                value: branch,
+                                labelWidth: 96,
+                              ),
+                            ],
+                            if (department != null &&
+                                department.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              OmJayDrawerInfoRow(
+                                icon: Icons.apartment_outlined,
+                                label: 'Department :',
+                                value: department,
+                                labelWidth: 96,
+                              ),
+                            ],
+                            if (phone.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              OmJayDrawerInfoRow(
+                                icon: Icons.phone_outlined,
+                                label: 'Phone :',
+                                value: phone,
+                                labelWidth: 96,
+                              ),
+                            ],
+                            if (email.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              OmJayDrawerInfoRow(
+                                icon: Icons.email_outlined,
+                                label: 'Email :',
+                                value: email,
+                                labelWidth: 96,
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Image.asset(
-                      AppAssets.icLogOut,
-                      height: 26,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, __, ___) => const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _drawerInfoRow(IconData icon, String label, String value) {
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, color: AppColors.primary, size: 18),
-        const SizedBox(width: 8),
-        Expanded(
-          child: RichText(
-            text: TextSpan(
-              text: '$label ',
-              style: const TextStyle(
-                color: AppColors.black,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-              children: [
-                TextSpan(
-                  text: value,
-                  style: const TextStyle(
-                    color: Colors.black87,
-                    fontWeight: FontWeight.normal,
+                      const Padding(
+                        padding:
+                            EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                        child: Divider(
+                          thickness: 1,
+                          height: 1,
+                          color: Colors.black54,
+                        ),
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.history,
+                        title: 'Attendance History',
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const HistoryScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.event_note_outlined,
+                        title: 'Leave & Leave History',
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => LeaveScreen(
+                                employeeId: _employee?.id ?? user?.uid,
+                                email: _employee?.email ?? user?.email,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.receipt_long_outlined,
+                        title: 'Personal Expenses',
+                        onTap: () {
+                          Navigator.pop(context);
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => PersonalExpenseScreen(
+                                employeeId: _employee?.id ?? user?.uid,
+                                email: _employee?.email ?? user?.email,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.person_outline,
+                        title: 'My Profile & Face Data',
+                        onTap: () async {
+                          Navigator.pop(context);
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => EmployeesScreen(
+                                initialEmployee: _employee,
+                                initialProfile: _hrmsProfile,
+                              ),
+                            ),
+                          );
+                          if (mounted) await _loadProfile();
+                        },
+                      ),
+                      OmJayDrawerMenuButton(
+                        icon: Icons.logout,
+                        assetPath: AppAssets.icLogOut,
+                        title: 'Log Out',
+                        onTap: () {
+                          Navigator.pop(context);
+                          _signOut();
+                        },
+                      ),
+                      const Spacer(),
+                      const Padding(
+                        padding: EdgeInsets.only(top: 12),
+                        child: OmJayDrawerFooter(),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _drawerButton({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 11, horizontal: 12),
-          decoration: BoxDecoration(
-            color: AppColors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.grey.shade300,
-                blurRadius: 6,
-                offset: const Offset(0, 3),
               ),
-            ],
-          ),
-          child: Row(
-            children: [
-              Icon(icon, color: AppColors.primary),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.secoundPrimary,
-                  ),
-                ),
-              ),
-            ],
-          ),
+            );
+          },
         ),
       ),
     );

@@ -195,3 +195,37 @@ class Data {
     return data;
   }
 }
+
+/// Response model for `POST /api/customer/credit_bill_invoice/{id}`.
+class CreditBillInvoiceResponse {
+  final bool? result;
+  final String? message;
+  final String? url;
+
+  const CreditBillInvoiceResponse({
+    this.result,
+    this.message,
+    this.url,
+  });
+
+  factory CreditBillInvoiceResponse.fromJson(Map<String, dynamic> json) {
+    final rawResult = json['result'] ?? json['status'];
+    final bool? parsedResult = rawResult is bool
+        ? rawResult
+        : (rawResult?.toString().toLowerCase() == 'true'
+            ? true
+            : (rawResult?.toString().toLowerCase() == 'false' ? false : null));
+    final rawData = json['data'];
+    String? parsedUrl;
+    if (rawData is Map) {
+      parsedUrl = rawData['url']?.toString();
+    } else if (json['url'] != null) {
+      parsedUrl = json['url']?.toString();
+    }
+    return CreditBillInvoiceResponse(
+      result: parsedResult,
+      message: json['message']?.toString(),
+      url: parsedUrl,
+    );
+  }
+}

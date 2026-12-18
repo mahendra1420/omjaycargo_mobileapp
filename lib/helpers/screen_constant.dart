@@ -9,6 +9,8 @@ class AppScreen{
   static const String accountLedgerScreen = "/accountLedgerScreen";
   static const String complainHistory = "/complainHistory";
   static const String complainScreen = "/complainScreen";
+  static const String complainChat = "/complainChat";
+  static const String myProfile = "/myProfile";
   static const String serviceAvailibilityScreen = "/serviceAvailibilityScreen";
   static const String staffHome = "/staffHome";
   static const String forceUpdate = "/forceUpdate";

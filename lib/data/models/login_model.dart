@@ -64,3 +64,38 @@ class Data {
     return data;
   }
 }
+
+/// Response model for `POST /api/customer/change_password`.
+class ChangePasswordResponse {
+  final bool? result;
+  final String? message;
+  final dynamic data;
+
+  const ChangePasswordResponse({
+    this.result,
+    this.message,
+    this.data,
+  });
+
+  factory ChangePasswordResponse.fromJson(Map<String, dynamic> json) {
+    final rawResult = json['result'] ?? json['status'];
+    bool? parsedResult;
+    if (rawResult is bool) {
+      parsedResult = rawResult;
+    } else {
+      final normalized = rawResult?.toString().trim().toLowerCase();
+      if (normalized == 'true' || normalized == '1') {
+        parsedResult = true;
+      } else if (normalized == 'false' || normalized == '0') {
+        parsedResult = false;
+      }
+    }
+    return ChangePasswordResponse(
+      result: parsedResult,
+      message: json['message'] is List
+          ? (json['message'] as List).join(', ')
+          : json['message']?.toString(),
+      data: json['data'],
+    );
+  }
+}

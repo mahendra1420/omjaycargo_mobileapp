@@ -4,14 +4,18 @@ import 'package:omjaycargo/screen/dashboard.dart';
 
 import '../screen/account_lenger.dart';
 import '../screen/complain.dart';
+import '../screen/complain_chat_screen.dart';
 import '../screen/complain_history.dart';
 import '../screen/counter_booking_details.dart';
 import '../screen/counter_booking_list.dart';
 import '../screen/credit_bill_list.dart';
 import '../screen/force_update_screen.dart';
+import '../screen/my_profile_screen.dart';
 import '../screen/rate_calculator.dart';
 import '../screen/service_availibility.dart';
 import '../staff/main.dart';
+import '../data/controller/complain_controller.dart';
+import '../data/models/complain_models.dart';
 import '../data/repository/app_setting_repository.dart';
 
 class RouteGenerator {
@@ -42,6 +46,21 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => ComplainHistory());
         case AppScreen.complainScreen:
         return MaterialPageRoute(builder: (_) => ComplainScreen());
+      case AppScreen.complainChat:
+        final complain = argument['complain'] is ComplainHistoryItem
+            ? argument['complain'] as ComplainHistoryItem
+            : const ComplainHistoryItem();
+        final controller = argument['controller'] is ComplainController
+            ? argument['controller'] as ComplainController
+            : null;
+        return MaterialPageRoute(
+          builder: (_) => ComplainChatScreen(
+            complain: complain,
+            controller: controller,
+          ),
+        );
+      case AppScreen.myProfile:
+        return MaterialPageRoute(builder: (_) => const MyProfileScreen());
         case AppScreen.serviceAvailibilityScreen:
         return MaterialPageRoute(builder: (_) => ServiceAvailibilityScreen());
       case AppScreen.staffHome:

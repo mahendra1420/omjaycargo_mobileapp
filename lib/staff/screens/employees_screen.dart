@@ -1,30 +1,34 @@
 // lib/screens/employees_screen.dart
 //
-// Shows the logged-in employee's online profile & face embedding status from
-// Cloud Firestore, with an option to delete their account & face data.
+// Shows the logged-in employee's online profile & face embedding status.
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 
-import '../../screen/login.dart' as app_login;
+import '../../data/shared_preference.dart';
 import '../models/employee.dart';
+import '../models/hrms_profile.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../services/hrms_profile_service.dart';
 import '../widgets/staff_ui.dart';
 import 'register_screen.dart';
 
 class EmployeesScreen extends StatefulWidget {
   final Employee? initialEmployee;
+  final HrmsProfile? initialProfile;
   final AuthService? authService;
   final FirestoreService? firestoreService;
+  final HrmsProfileService? profileService;
 
   const EmployeesScreen({
     super.key,
     this.initialEmployee,
+    this.initialProfile,
     this.authService,
     this.firestoreService,
+    this.profileService,
   });
 
   @override
@@ -34,10 +38,11 @@ class EmployeesScreen extends StatefulWidget {
 class _EmployeesScreenState extends State<EmployeesScreen> {
   late final AuthService _auth;
   late final FirestoreService _firestore;
+  late final HrmsProfileService _profileService;
 
   Employee? _employee;
+  HrmsProfile? _hrmsProfile;
   bool _loading = true;
-  bool _deleting = false;
   String? _error;
 
   @override
@@ -45,13 +50,30 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     super.initState();
     _auth = widget.authService ?? AuthService();
     _firestore = widget.firestoreService ?? FirestoreService();
+    _profileService = widget.profileService ?? HrmsProfileService();
 
     if (widget.initialEmployee != null) {
       _employee = widget.initialEmployee;
+      _hrmsProfile = widget.initialProfile;
       _loading = false;
+      if (_hrmsProfile == null) {
+        _loadHrmsProfileOnly();
+      }
     } else {
       _load();
     }
+  }
+
+  Future<void> _loadHrmsProfileOnly() async {
+    final email = _employee?.email ??
+        _auth.currentUser?.email ??
+        PreferenceManager.getEmail();
+    if (email.trim().isEmpty) return;
+    try {
+      final profile = await _profileService.getProfile(email: email);
+      if (!mounted || profile == null) return;
+      setState(() => _hrmsProfile = profile);
+    } catch (_) {}
   }
 
   Future<void> _load() async {
@@ -71,9 +93,16 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
 
     try {
       final emp = await _firestore.getEmployeeByUid(user.uid);
+      HrmsProfile? profile;
+      try {
+        profile = await _profileService.getProfile(
+          email: emp?.email ?? user.email,
+        );
+      } catch (_) {}
       if (!mounted) return;
       setState(() {
         _employee = emp;
+        _hrmsProfile = profile;
         _loading = false;
       });
     } catch (e) {
@@ -85,57 +114,42 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     }
   }
 
-  Future<void> _confirmDelete() async {
-    final emp = _employee;
-    if (emp == null || _deleting) return;
+  String _formatDateLabel(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return '—';
+    final parsed = DateTime.tryParse(raw.trim());
+    if (parsed == null) return raw.trim();
+    return DateFormat('d MMM y').format(parsed);
+  }
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Account & Face Data'),
-        content: Text(
-          'Are you sure you want to delete ${emp.name} (${emp.id})?\n\n'
-          'This removes your online profile, stored face embeddings, and login account.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    setState(() => _deleting = true);
-    try {
-      await _auth.deleteCurrentAccount(firestoreService: _firestore);
-      if (!mounted) return;
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => app_login.LoginScreen()),
-        (_) => false,
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _deleting = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Delete failed: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    }
+  String _capitalizeWord(String? raw) {
+    final s = raw?.trim() ?? '';
+    if (s.isEmpty) return '—';
+    return s[0].toUpperCase() + s.substring(1);
   }
 
   @override
   Widget build(BuildContext context) {
     final emp = _employee;
+    final profile = _hrmsProfile;
+    final hrmsUser = profile?.user;
+    final hrmsEmp = profile?.employee;
+    final displayName =
+        profile?.displayName ?? (emp?.name ?? 'Staff');
+    final displayEmail =
+        (profile != null && profile.displayEmail.isNotEmpty)
+            ? profile.displayEmail
+            : emp?.email;
+    final displayPhone = profile?.phoneNumber ?? emp?.mobileNo;
+    final empCode = profile?.employeeCode;
+    final avatarUrl = hrmsUser?.resolvedAvatarUrl;
+    final locationParts = [
+      if (hrmsEmp?.city != null) hrmsEmp!.city!,
+      if (hrmsEmp?.state != null) hrmsEmp!.state!,
+      if (hrmsEmp?.country != null) hrmsEmp!.country!,
+    ];
+    final locationLine = locationParts.isNotEmpty
+        ? '${locationParts.join(", ")}${hrmsEmp?.postalCode != null ? " - ${hrmsEmp!.postalCode}" : ""}'
+        : null;
 
     return Scaffold(
       backgroundColor: AppColors.allScreenBGColor,
@@ -185,15 +199,30 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 radius: 36,
                                 backgroundColor: AppColors.secoundPrimary
                                     .withValues(alpha: 0.12),
-                                child: const Icon(
-                                  Icons.person,
-                                  size: 38,
-                                  color: AppColors.secoundPrimary,
-                                ),
+                                child: avatarUrl != null
+                                    ? ClipOval(
+                                        child: Image.network(
+                                          avatarUrl,
+                                          width: 72,
+                                          height: 72,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, __, ___) =>
+                                              const Icon(
+                                            Icons.person,
+                                            size: 38,
+                                            color: AppColors.secoundPrimary,
+                                          ),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.person,
+                                        size: 38,
+                                        color: AppColors.secoundPrimary,
+                                      ),
                               ),
                               const SizedBox(height: 12),
                               Text(
-                                emp.name,
+                                displayName,
                                 style: const TextStyle(
                                   color: AppColors.secoundPrimary,
                                   fontSize: 20,
@@ -202,35 +231,219 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Employee ID: ${emp.id}',
+                                empCode != null && empCode.isNotEmpty
+                                    ? empCode
+                                    : (hrmsUser != null && hrmsUser.id > 0
+                                        ? 'Employee ID: ${emp.id}  •  HRMS #${hrmsUser.id}'
+                                        : 'Employee ID: ${emp.id}'),
+                                textAlign: TextAlign.center,
                                 style: const TextStyle(
                                   color: AppColors.primary,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
-                              if (emp.email != null &&
-                                  emp.email!.isNotEmpty) ...[
+                              if (displayEmail != null &&
+                                  displayEmail.isNotEmpty) ...[
                                 const SizedBox(height: 4),
                                 Text(
-                                  emp.email!,
+                                  displayEmail,
                                   style: const TextStyle(
                                     color: AppColors.dullBlackColor,
                                     fontSize: 13,
                                   ),
                                 ),
                               ],
-                              const SizedBox(height: 4),
-                              Text(
-                                'Registered: ${DateFormat("d MMM y").format(emp.registeredAt)}',
-                                style: const TextStyle(
-                                  color: AppColors.dullBlackColor,
-                                  fontSize: 12.5,
+                              if (displayPhone != null &&
+                                  displayPhone.isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  displayPhone,
+                                  style: const TextStyle(
+                                    color: AppColors.dullBlackColor,
+                                    fontSize: 13,
+                                  ),
                                 ),
-                              ),
+                              ],
+                              const SizedBox(height: 6),
+                              if (profile != null)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: (profile.isEffectiveActive
+                                            ? AppColors.bookingStatusSettled
+                                            : AppColors.errorColor)
+                                        .withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Text(
+                                    profile.effectiveStatus.toUpperCase(),
+                                    style: TextStyle(
+                                      color: profile.isEffectiveActive
+                                          ? AppColors.bookingStatusSettled
+                                          : AppColors.errorColor,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                )
+                              else
+                                Text(
+                                  'Registered: ${DateFormat("d MMM y").format(emp.registeredAt)}',
+                                  style: const TextStyle(
+                                    color: AppColors.dullBlackColor,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
                             ],
                           ),
                         ),
+                        if (profile != null) ...[
+                          const SizedBox(height: 14),
+                          OmJayLeftAccentCard(
+                            accentColor: AppColors.secoundPrimary,
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Basic Information',
+                                    style: TextStyle(
+                                      color: AppColors.secoundPrimary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _ProfileDetailRow(
+                                    label: 'Full Name',
+                                    value: profile.displayName,
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Employee Code',
+                                    value: empCode ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Email',
+                                    value: profile.displayEmail.isNotEmpty
+                                        ? profile.displayEmail
+                                        : '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Phone Number',
+                                    value: profile.phoneNumber ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Date of Birth',
+                                    value: _formatDateLabel(profile.dateOfBirth),
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Gender',
+                                    value: _capitalizeWord(profile.gender),
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'HRMS User ID',
+                                    value: '${profile.user.id}',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          OmJayLeftAccentCard(
+                            accentColor: AppColors.primary,
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Text(
+                                    'Employment Details',
+                                    style: TextStyle(
+                                      color: AppColors.secoundPrimary,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  _ProfileDetailRow(
+                                    label: 'Branch',
+                                    value: profile.branchName ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Department',
+                                    value: profile.departmentName ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Designation',
+                                    value: profile.designationName ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Date of Joining',
+                                    value:
+                                        _formatDateLabel(profile.dateOfJoining),
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Employment Type',
+                                    value: profile.employmentType ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Shift',
+                                    value: profile.shiftName ?? '—',
+                                  ),
+                                  _ProfileDetailRow(
+                                    label: 'Attendance Policy',
+                                    value: profile.attendancePolicyName ?? '—',
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (hrmsEmp?.officePhone != null ||
+                              hrmsEmp?.officeAddress != null ||
+                              locationLine != null) ...[
+                            const SizedBox(height: 14),
+                            OmJayLeftAccentCard(
+                              accentColor: AppColors.secoundPrimary,
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Office & Location',
+                                      style: TextStyle(
+                                        color: AppColors.secoundPrimary,
+                                        fontSize: 15,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    if (hrmsEmp?.officePhone != null)
+                                      _ProfileDetailRow(
+                                        label: 'Office Phone',
+                                        value: hrmsEmp!.officePhone!,
+                                      ),
+                                    if (locationLine != null)
+                                      _ProfileDetailRow(
+                                        label: 'Location',
+                                        value: locationLine,
+                                      ),
+                                    if (hrmsEmp?.officeAddress != null)
+                                      _ProfileDetailRow(
+                                        label: 'Office Address',
+                                        value: hrmsEmp!.officeAddress!,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
                         const SizedBox(height: 14),
                         OmJayLeftAccentCard(
                           accentColor: emp.embeddings.isEmpty
@@ -271,7 +484,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                 fontSize: 13,
                               ),
                             ),
-                            trailing: (kDebugMode || emp.embeddings.isEmpty)
+                            trailing: emp.embeddings.isEmpty
                                 ? FilledButton(
                                     style: FilledButton.styleFrom(
                                       backgroundColor: AppColors.secoundPrimary,
@@ -294,44 +507,59 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                                         await _load();
                                       }
                                     },
-                                    child: Text(
-                                      emp.embeddings.isEmpty ? 'Enroll' : 'Update',
-                                    ),
+                                    child: const Text('Enroll'),
                                   )
                                 : null,
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        OutlinedButton.icon(
-                          onPressed: _deleting ? null : _confirmDelete,
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: AppColors.errorColor,
-                            side: const BorderSide(
-                              color: AppColors.errorColor,
-                              width: 1.5,
-                            ),
-                            minimumSize: const Size.fromHeight(48),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: _deleting
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: AppColors.errorColor,
-                                  ),
-                                )
-                              : const Icon(Icons.delete_outline),
-                          label: const Text(
-                            'Delete My Account & Face Data',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                        ),
                       ],
                     ),
+    );
+  }
+}
+
+class _ProfileDetailRow extends StatelessWidget {
+  final String label;
+  final String value;
+
+  const _ProfileDetailRow({
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Text(
+              label,
+              style: const TextStyle(
+                color: AppColors.dullBlackColor,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            flex: 6,
+            child: Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: AppColors.black,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
