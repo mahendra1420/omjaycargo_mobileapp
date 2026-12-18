@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/models/booking_details_model.dart';
 import 'package:omjaycargo/data/repository/booking_details_repository.dart';
+import 'package:omjaycargo/helpers/helper.dart';
 
 class CounterBookingDetailsController extends GetxController {
   final CounterBookingDetailsRepository _repository = CounterBookingDetailsRepository();
@@ -54,15 +55,21 @@ class CounterBookingDetailsController extends GetxController {
         final msg = (response.message is List)
             ? (response.message as List).join(', ')
             : (response.message?.toString() ?? 'Unknown error');
-        Get.snackbar('Failed', msg,
-            backgroundColor: AppColors.errorColor.withOpacity(0.8),
-            colorText: AppColors.white);
+        Helper.showSnackBar(
+          'Failed',
+          msg,
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
+        );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar('Error', e.toString(),
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white);
+      Helper.showSnackBar(
+        'Error',
+        e.toString(),
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
+      );
     } finally {
       isLoading(false);
       isLoadingMore(false);

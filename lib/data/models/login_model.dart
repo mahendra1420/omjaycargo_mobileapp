@@ -7,7 +7,9 @@ class LoginResponse {
 
   LoginResponse.fromJson(Map<String, dynamic> json) {
     result = json['result'];
-    message = json['message'];
+    message = json['message'] is List
+        ? (json['message'] as List).join(', ')
+        : json['message']?.toString();
     data = json['data'] != null ? new Data.fromJson(json['data']) : null;
   }
 
@@ -28,6 +30,7 @@ class Data {
   String? email;
   String? mobileNo;
   String? accountCode;
+  String? type;
   String? token;
 
   Data(
@@ -36,6 +39,7 @@ class Data {
         this.email,
         this.mobileNo,
         this.accountCode,
+        this.type,
         this.token});
 
   Data.fromJson(Map<String, dynamic> json) {
@@ -44,6 +48,7 @@ class Data {
     email = json['email'];
     mobileNo = json['mobile_no'];
     accountCode = json['account_code'];
+    type = json['type']?.toString();
     token = json['token'];
   }
 
@@ -54,6 +59,7 @@ class Data {
     data['email'] = this.email;
     data['mobile_no'] = this.mobileNo;
     data['account_code'] = this.accountCode;
+    data['type'] = this.type;
     data['token'] = this.token;
     return data;
   }

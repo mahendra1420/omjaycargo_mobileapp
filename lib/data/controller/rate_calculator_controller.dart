@@ -1,14 +1,9 @@
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/models/country_name_model.dart';
-import 'package:omjaycargo/data/models/credit_bill_model.dart';
-import 'package:omjaycargo/data/models/dashboard_model.dart';
 import 'package:omjaycargo/data/models/rate_calculator_model.dart';
-import 'package:omjaycargo/data/repository/credit_bill_repository.dart';
-import 'package:omjaycargo/data/repository/dashboard_repository.dart';
 import 'package:omjaycargo/data/repository/rate_master_repository.dart';
-import '../../helpers/screen_constant.dart';
-
+import 'package:omjaycargo/helpers/helper.dart';
 
 class RateMasterController extends GetxController {
   final RateMasterRepository _rateMasterRepository = RateMasterRepository();
@@ -31,32 +26,28 @@ class RateMasterController extends GetxController {
           : (response.message?.toString() ?? '');
 
       if (response.result == true) {
-        Get.snackbar(
+        Helper.showSnackBar(
           'Success',
-          msg.isNotEmpty ? msg : 'Login successful',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.successColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          msg.isNotEmpty ? msg : 'Fetched successfully',
+          backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
           duration: const Duration(seconds: 2),
         );
-
       } else {
-        Get.snackbar(
-          'Login Failed',
-          msg.isNotEmpty ? msg : 'Invalid credentials',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white,
+        Helper.showSnackBar(
+          'Failed',
+          msg.isNotEmpty ? msg : 'Unable to fetch countries',
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
         );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
     } finally {
       isLoading(false);
@@ -75,32 +66,28 @@ class RateMasterController extends GetxController {
           : (response.message?.toString() ?? '');
 
       if (response.result == true) {
-        Get.snackbar(
+        Helper.showSnackBar(
           'Success',
-          msg.isNotEmpty ? msg : 'Login successful',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.successColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          msg.isNotEmpty ? msg : 'Calculated successfully',
+          backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
           duration: const Duration(seconds: 2),
         );
-
       } else {
-        Get.snackbar(
-          'Login Failed',
-          msg.isNotEmpty ? msg : 'Invalid credentials',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white,
+        Helper.showSnackBar(
+          'Failed',
+          msg.isNotEmpty ? msg : 'No rate found',
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
         );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
     } finally {
       isLoading(false);

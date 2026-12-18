@@ -56,9 +56,9 @@ class PreferenceManager {
 
   // travel]
 
-  static setIsUserLoggedIn(bool loggedIn) {
-    _sharedPreferences?.setBool(prefIsUserLoggedIn, loggedIn);
-  }
+  static Future<bool> setIsUserLoggedIn(bool loggedIn) =>
+      _sharedPreferences?.setBool(prefIsUserLoggedIn, loggedIn) ??
+      Future.value(false);
 
   static bool getIsUserLoggedIn() =>
       _sharedPreferences?.getBool(prefIsUserLoggedIn) ?? false;
@@ -77,16 +77,15 @@ class PreferenceManager {
   static Future<String> getDeviceToken() async =>
       await getSecureString(prefDeviceToken);
 
-  static setFirstName(String firstName) {
-    _sharedPreferences?.setString(prefFirstName, firstName);
-  }
+  static Future<bool> setFirstName(String firstName) =>
+      _sharedPreferences?.setString(prefFirstName, firstName) ??
+      Future.value(false);
 
   static String getFirstName() =>
       _sharedPreferences?.getString(prefFirstName) ?? '';
 
-  static setUserId(int userId) {
-    _sharedPreferences?.setInt(prefUserId, userId);
-  }
+  static Future<bool> setUserId(int userId) =>
+      _sharedPreferences?.setInt(prefUserId, userId) ?? Future.value(false);
 
   static int getUserId() => _sharedPreferences?.getInt(prefUserId) ?? 0;
 
@@ -104,15 +103,14 @@ class PreferenceManager {
   static String getRememberPassword() =>
       _sharedPreferences?.getString(prefRememberPassword) ?? '';
 
-  static setEmail(String email) {
-    _sharedPreferences?.setString(prefEmail, email);
-  }
+  static Future<bool> setEmail(String email) =>
+      _sharedPreferences?.setString(prefEmail, email) ?? Future.value(false);
 
   static String getEmail() => _sharedPreferences?.getString(prefEmail) ?? '';
 
-  static setPhoneNumber(String phoneNumber) {
-    _sharedPreferences?.setString(prefPhoneNumber, phoneNumber);
-  }
+  static Future<bool> setPhoneNumber(String phoneNumber) =>
+      _sharedPreferences?.setString(prefPhoneNumber, phoneNumber) ??
+      Future.value(false);
 
   static String getPhoneNumber() =>
       _sharedPreferences?.getString(prefPhoneNumber) ?? '';
@@ -223,9 +221,9 @@ class PreferenceManager {
   static String getTempState() =>
       _sharedPreferences?.getString(prefTempState) ?? '';
 
-  static setAgentCode(String agentCode) {
-    _sharedPreferences?.setString(prefTravelAgentCode, agentCode);
-  }
+  static Future<bool> setAgentCode(String agentCode) =>
+      _sharedPreferences?.setString(prefTravelAgentCode, agentCode) ??
+      Future.value(false);
 
   static String getAgentCode() =>
       _sharedPreferences?.getString(prefTravelAgentCode) ?? '';
@@ -278,9 +276,9 @@ class PreferenceManager {
   static String getBankAccountNumber() =>
       _sharedPreferences?.getString(prefBankAccountNumber) ?? '';
 
-  static setUserType(String userType) {
-    _sharedPreferences?.setString(preUserType, userType);
-  }
+  static Future<bool> setUserType(String userType) =>
+      _sharedPreferences?.setString(preUserType, userType) ??
+      Future.value(false);
 
   static String getUserType() =>
       _sharedPreferences?.getString(preUserType) ?? '';

@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get_navigation/src/root/get_material_app.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:omjaycargo/screen/login.dart';
 import 'package:omjaycargo/screen/splash.dart';
 
 import 'data/shared_preference.dart';
 import 'generated/l10n.dart';
+import 'helpers/helper.dart';
 import 'helpers/route_generator.dart';
 
 void main() async {
@@ -23,9 +23,10 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GetMaterialApp(
+        scaffoldMessengerKey: Helper.scaffoldMessengerKey,
         onGenerateRoute: RouteGenerator.generateRoute,
         debugShowCheckedModeBanner: false,
-      title: 'Flutter Demo',
+      title: 'OmJay Cargo',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
       ),

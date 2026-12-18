@@ -2,7 +2,10 @@ import 'package:dio/dio.dart';
 
 class ApiException implements Exception {
   final String message;
-  ApiException(this.message);
+  final int? statusCode;
+  final dynamic responseData;
+
+  ApiException(this.message, {this.statusCode, this.responseData});
 
   factory ApiException.fromDioError(DioException error) {
     switch (error.type) {
@@ -12,8 +15,23 @@ class ApiException implements Exception {
         return ApiException("Receive timeout");
       case DioExceptionType.badResponse:
         final code = error.response?.statusCode;
-        final msg = error.response?.data?['message'] ?? 'Server error';
-        return ApiException("[$code] $msg");
+        final data = error.response?.data;
+        String msg = 'Server error';
+        if (data is Map) {
+          final rawMsg = data['message']?.toString();
+          final errors = data['errors'];
+          if (errors is Map && errors.isNotEmpty) {
+            final firstList = errors.values.first;
+            if (firstList is List && firstList.isNotEmpty) {
+              msg = firstList.first.toString();
+            } else if (rawMsg != null && rawMsg.isNotEmpty) {
+              msg = rawMsg;
+            }
+          } else if (rawMsg != null && rawMsg.isNotEmpty) {
+            msg = rawMsg;
+          }
+        }
+        return ApiException("[$code] $msg", statusCode: code, responseData: data);
       case DioExceptionType.cancel:
         return ApiException("Request cancelled");
       default:

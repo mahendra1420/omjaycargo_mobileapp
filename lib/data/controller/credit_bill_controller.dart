@@ -1,10 +1,8 @@
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/models/credit_bill_model.dart';
-import 'package:omjaycargo/data/models/dashboard_model.dart';
 import 'package:omjaycargo/data/repository/credit_bill_repository.dart';
-import 'package:omjaycargo/data/repository/dashboard_repository.dart';
-import '../../helpers/screen_constant.dart';
+import 'package:omjaycargo/helpers/helper.dart';
 
 class CreditBillController extends GetxController {
   final CreditBillRepository _creditBillRepository = CreditBillRepository();
@@ -26,32 +24,28 @@ class CreditBillController extends GetxController {
           : (response.message?.toString() ?? '');
 
       if (response.result == true) {
-        Get.snackbar(
+        Helper.showSnackBar(
           'Success',
-          msg.isNotEmpty ? msg : 'Login successful',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.successColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          msg.isNotEmpty ? msg : 'Fetched successfully',
+          backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
           duration: const Duration(seconds: 2),
         );
-
       } else {
-        Get.snackbar(
-          'Login Failed',
-          msg.isNotEmpty ? msg : 'Invalid credentials',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white,
+        Helper.showSnackBar(
+          'Failed',
+          msg.isNotEmpty ? msg : 'Unable to fetch invoices',
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
         );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
     } finally {
       isLoading(false);

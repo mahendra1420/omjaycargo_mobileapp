@@ -21,4 +21,21 @@ class AppUrl{
   static String forgetPassword = "$baseURL/forget_password";
   static String countryName = "https://luckyenterprise.co/public/api/Zoning";
 
+  // Staff HRMS attendance, face data, and leave endpoints
+  static const String hrmsBaseURL = "https://hrms.luckyenterprise.co/api";
+
+  static String faceDataSave = "$hrmsBaseURL/face-data";
+  static String faceDataByUser(dynamic userId) => "$hrmsBaseURL/face-data/$userId";
+
+  static String attendanceClockIn = "$hrmsBaseURL/attendance/clock-in";
+  static String attendanceClockOut = "$hrmsBaseURL/attendance/clock-out";
+  static String attendanceHistory(dynamic employeeId) =>
+      "$hrmsBaseURL/attendance/history/$employeeId";
+
+  static String leaveTypes = "$hrmsBaseURL/leave-types";
+  static String leaveApplications = "$hrmsBaseURL/leave-applications";
+  static String leaveApplicationsByEmployee(dynamic employeeId) =>
+      "$hrmsBaseURL/leave-applications/$employeeId";
+
+  static String appSetting = "$hrmsBaseURL/customer/app_setting";
 }

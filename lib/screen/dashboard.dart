@@ -8,6 +8,8 @@ import 'package:omjaycargo/helpers/helper.dart';
 import '../data/shared_preference.dart';
 import '../generated/l10n.dart';
 import '../helpers/screen_constant.dart';
+import '../staff/services/auth_service.dart';
+import 'login.dart';
 
 class Dashboard extends StatefulWidget {
   const Dashboard({super.key});
@@ -333,8 +335,13 @@ class _DashboardState extends State<Dashboard> {
             _drawerButton(
               icon: Icons.logout,
               title: "Log Out",
-              onTap: () {
-                // Logout logic
+              onTap: () async {
+                await AuthService().signOut();
+                if (!context.mounted) return;
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(builder: (_) => LoginScreen()),
+                  (_) => false,
+                );
               },
             ),
 

@@ -11,7 +11,7 @@ class UserRepository {
       "password": password,
     };
 
-    final data = await _apiClient.post(AppUrl.login, body);
+    final data = await _apiClient.post(AppUrl.login, body, useToken: false);
     return LoginResponse.fromJson(data);
   }
 }

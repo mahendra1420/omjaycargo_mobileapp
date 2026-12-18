@@ -8,8 +8,11 @@ import '../screen/complain_history.dart';
 import '../screen/counter_booking_details.dart';
 import '../screen/counter_booking_list.dart';
 import '../screen/credit_bill_list.dart';
+import '../screen/force_update_screen.dart';
 import '../screen/rate_calculator.dart';
 import '../screen/service_availibility.dart';
+import '../staff/main.dart';
+import '../data/repository/app_setting_repository.dart';
 
 class RouteGenerator {
   static Route<dynamic> generateRoute(RouteSettings settings) {
@@ -41,6 +44,20 @@ class RouteGenerator {
         return MaterialPageRoute(builder: (_) => ComplainScreen());
         case AppScreen.serviceAvailibilityScreen:
         return MaterialPageRoute(builder: (_) => ServiceAvailibilityScreen());
+      case AppScreen.staffHome:
+        return MaterialPageRoute(builder: (_) => const StaffModuleScreen());
+      case AppScreen.forceUpdate:
+        final versionInfo = argument['versionInfo'] is AppVersionCheckResult
+            ? argument['versionInfo'] as AppVersionCheckResult
+            : const AppVersionCheckResult(
+                requiresForceUpdate: true,
+                installedVersionCode: null,
+                installedVersionName: '',
+                packageName: AppSettingRepository.defaultPackageName,
+              );
+        return MaterialPageRoute(
+          builder: (_) => ForceUpdateScreen(versionInfo: versionInfo),
+        );
 
 
       default:

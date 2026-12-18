@@ -27,31 +27,28 @@ class AccountLedgerController extends GetxController {
           Helper.openPdfUrl(Get.context!, url);
         }
 
-        Get.snackbar(
+        Helper.showSnackBar(
           'Success',
           'Fetched successfully',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.successColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
           duration: const Duration(seconds: 2),
         );
       } else {
-        Get.snackbar(
+        Helper.showSnackBar(
           'Failed',
           response.message ?? 'Unable to fetch data',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
         );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
     } finally {
       isLoading(false);

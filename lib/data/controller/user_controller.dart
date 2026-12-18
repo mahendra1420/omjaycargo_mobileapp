@@ -1,12 +1,16 @@
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/helpers/helper.dart';
 import '../models/login_model.dart';
 import '../repository/user_repository.dart';
 import '../../helpers/screen_constant.dart';
 import '../shared_preference.dart';
 
 class UserController extends GetxController {
-  final UserRepository _repository = UserRepository();
+  final UserRepository _repository;
+
+  UserController({UserRepository? repository})
+      : _repository = repository ?? UserRepository();
 
   var isLoading = false.obs;
   var loginResponse = Rxn<LoginResponse>();
@@ -14,12 +18,11 @@ class UserController extends GetxController {
 
   Future<void> login(String email, String password) async {
     if (email.isEmpty || password.isEmpty) {
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         'Please enter email and password',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
       return;
     }
@@ -30,56 +33,55 @@ class UserController extends GetxController {
       final response = await _repository.loginUser(email, password);
       loginResponse.value = response;
 
-      final msg = (response.message is List)
-          ? (response.message as List).join(', ')
-          : (response.message?.toString() ?? '');
+      final msg = response.message ?? '';
 
       if (response.result == true) {
         final userData = response.data;
 
         if (userData != null) {
-          PreferenceManager.setIsUserLoggedIn(true);
-          PreferenceManager.setUserId(userData.id ?? 0);
-          PreferenceManager.setFirstName(userData.customerName ?? '');
-          PreferenceManager.setEmail(userData.email ?? '');
-          PreferenceManager.setPhoneNumber(userData.mobileNo ?? '');
-          PreferenceManager.setAccessToken(userData.token ?? '');
-          PreferenceManager.setAgentCode(userData.accountCode?? '');
-
+          await Future.wait<void>([
+            PreferenceManager.setIsUserLoggedIn(true),
+            PreferenceManager.setUserId(userData.id ?? 0),
+            PreferenceManager.setFirstName(userData.customerName ?? ''),
+            PreferenceManager.setEmail(userData.email ?? ''),
+            PreferenceManager.setPhoneNumber(userData.mobileNo ?? ''),
+            PreferenceManager.setAccessToken(userData.token ?? ''),
+            PreferenceManager.setAgentCode(userData.accountCode ?? ''),
+            PreferenceManager.setUserType(
+              (userData.type ?? 'customer').trim().toLowerCase(),
+            ),
+          ]);
         }
-        print('UserId: ${await PreferenceManager.getUserId()}');
-        print('Name: ${await PreferenceManager.getFirstName()}');
-        print('Email: ${await PreferenceManager.getEmail()}');
-        print('Phone: ${await PreferenceManager.getPhoneNumber()}');
-        print('token: ${await PreferenceManager.getAccessToken()}');
 
-        Get.snackbar(
+        Helper.showSnackBar(
           'Success',
           msg.isNotEmpty ? msg : 'Login successful',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.successColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          backgroundColor: AppColors.successColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
           duration: const Duration(seconds: 2),
         );
 
-        Get.offAllNamed(AppScreen.dashboard);
+        final userType = (userData?.type ?? '').trim().toLowerCase();
+        if (userType == 'staff') {
+          Get.offAllNamed(AppScreen.staffHome);
+        } else {
+          Get.offAllNamed(AppScreen.dashboard);
+        }
       } else {
-        Get.snackbar(
+        Helper.showSnackBar(
           'Login Failed',
           msg.isNotEmpty ? msg : 'Invalid credentials',
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: AppColors.errorColor.withOpacity(0.8),
-          colorText: AppColors.white,
+          backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+          textColor: AppColors.white,
         );
       }
     } catch (e) {
       errorMessage(e.toString());
-      Get.snackbar(
+      Helper.showSnackBar(
         'Error',
         errorMessage.value,
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: AppColors.errorColor.withOpacity(0.8),
-        colorText: AppColors.white,
+        backgroundColor: AppColors.errorColor.withValues(alpha: 0.9),
+        textColor: AppColors.white,
       );
     } finally {
       isLoading(false);
