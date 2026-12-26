@@ -58,9 +58,18 @@ class FirestoreService {
     return fallback;
   }
 
+  static bool _isSessionUserUid(String uid) {
+    if (!PreferenceManager.getIsUserLoggedIn()) return false;
+    final cleanUid = uid.trim();
+    if (cleanUid.isEmpty) return false;
+    final hrmsId = PreferenceManager.getHrmsUserId();
+    final loginId = PreferenceManager.getUserId();
+    return (hrmsId > 0 && hrmsId.toString() == cleanUid) ||
+        (loginId > 0 && loginId.toString() == cleanUid);
+  }
+
   Employee _sessionSeedEmployee(String uid, {Map<String, List<double>>? embeddings}) {
-    final isSessionUser = PreferenceManager.getIsUserLoggedIn() &&
-        PreferenceManager.getUserId().toString() == uid;
+    final isSessionUser = _isSessionUserUid(uid);
     final name = isSessionUser ? PreferenceManager.getFirstName() : '';
     final email = isSessionUser ? PreferenceManager.getEmail() : '';
     final mobile = isSessionUser ? PreferenceManager.getPhoneNumber() : '';
@@ -90,9 +99,12 @@ class FirestoreService {
             documentId: uid,
           );
           final sessionSeed = _sessionSeedEmployee(uid);
+          final canonicalId = int.tryParse(uid.trim()) != null
+              ? uid.trim()
+              : (parsed.id.isNotEmpty ? parsed.id : uid);
           final merged = parsed.copyWith(
             uid: uid,
-            id: parsed.id.isNotEmpty ? parsed.id : uid,
+            id: canonicalId,
             name: (parsed.name == 'Staff' && sessionSeed.name != 'Staff')
                 ? sessionSeed.name
                 : parsed.name,
@@ -104,8 +116,7 @@ class FirestoreService {
         }
         if (res is Map && res['status'] == false) {
           final seed = _sessionSeedEmployee(uid);
-          if (PreferenceManager.getIsUserLoggedIn() &&
-              PreferenceManager.getUserId().toString() == uid) {
+          if (_isSessionUserUid(uid)) {
             await _upsertLocalEmployee(seed);
             return seed;
           }
@@ -114,8 +125,7 @@ class FirestoreService {
         if (e.statusCode == 404) {
           // HRMS returns 404 when the staff user has not enrolled face data yet.
           final local = await _findLocal(uid);
-          if (PreferenceManager.getIsUserLoggedIn() &&
-              PreferenceManager.getUserId().toString() == uid) {
+          if (_isSessionUserUid(uid)) {
             final emptyProfile = _sessionSeedEmployee(uid, embeddings: const {});
             await _upsertLocalEmployee(emptyProfile);
             return emptyProfile;
@@ -133,8 +143,7 @@ class FirestoreService {
       }
     }
 
-    if (PreferenceManager.getIsUserLoggedIn() &&
-        PreferenceManager.getUserId().toString() == uid) {
+    if (_isSessionUserUid(uid)) {
       final seeded = _sessionSeedEmployee(uid);
       await _upsertLocalEmployee(seeded);
       return seeded;
@@ -175,11 +184,11 @@ class FirestoreService {
       id: employeeId.trim(),
       name: name.trim(),
       email: existing?.email ??
-          (PreferenceManager.getUserId().toString() == uid
+          (_isSessionUserUid(uid)
               ? PreferenceManager.getEmail()
               : null),
       mobileNo: existing?.mobileNo ??
-          (PreferenceManager.getUserId().toString() == uid
+          (_isSessionUserUid(uid)
               ? PreferenceManager.getPhoneNumber()
               : null),
       embeddings: normalizedEmbeddings,
@@ -480,7 +489,7 @@ class FirestoreService {
       if (res is Map && (res['status'] == true || res['result'] == true)) {
         final rawData = res['data'];
         if (rawData is List) {
-          final fallbackName = PreferenceManager.getUserId().toString() == uid &&
+          final fallbackName = _isSessionUserUid(uid) &&
                   PreferenceManager.getFirstName().isNotEmpty
               ? PreferenceManager.getFirstName()
               : 'Staff';

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/company_logo_image.dart';
 
 /// Outlined rounded-square icon badge used across the OmJay Cargo drawer.
 class OmJayDrawerIconBox extends StatelessWidget {
@@ -45,20 +46,23 @@ class OmJayDrawerIconBox extends StatelessWidget {
   }
 }
 
-/// Top OmJay Cargo logo banner inside navigation drawers.
+/// Top company logo banner inside navigation drawers.
 class OmJayDrawerLogo extends StatelessWidget {
-  const OmJayDrawerLogo({super.key});
+  final String? logoUrl;
+
+  const OmJayDrawerLogo({super.key, this.logoUrl});
 
   @override
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18,vertical: 14),
-        child: Image.asset(
-          'assets/images/img_logo.png',
-          height: 64,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => const Icon(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        child: CompanyLogoImage(
+          logoUrl: logoUrl,
+          maxHeight: 72,
+          assetHeight: 64,
+          loadingHeight: 64,
+          assetErrorBuilder: (_, __, ___) => const Icon(
             Icons.local_shipping,
             size: 48,
             color: AppColors.primary,

@@ -10,13 +10,13 @@ class LoginResponse {
     message = json['message'] is List
         ? (json['message'] as List).join(', ')
         : json['message']?.toString();
-    data = json['data'] != null ? new Data.fromJson(json['data']) : null;
+    data = json['data'] != null ? Data.fromJson(json['data']) : null;
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['result'] = this.result;
-    data['message'] = this.message;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['result'] = result;
+    data['message'] = message;
     if (this.data != null) {
       data['data'] = this.data!.toJson();
     }
@@ -32,6 +32,8 @@ class Data {
   String? accountCode;
   String? type;
   String? token;
+  String? companyName;
+  String? companyLogo;
 
   Data(
       {this.id,
@@ -40,7 +42,9 @@ class Data {
         this.mobileNo,
         this.accountCode,
         this.type,
-        this.token});
+        this.token,
+        this.companyName,
+        this.companyLogo});
 
   Data.fromJson(Map<String, dynamic> json) {
     id = json['id'];
@@ -50,17 +54,21 @@ class Data {
     accountCode = json['account_code'];
     type = json['type']?.toString();
     token = json['token'];
+    companyName = json['company_name']?.toString();
+    companyLogo = json['company_logo']?.toString();
   }
 
   Map<String, dynamic> toJson() {
-    final Map<String, dynamic> data = new Map<String, dynamic>();
-    data['id'] = this.id;
-    data['customer_name'] = this.customerName;
-    data['email'] = this.email;
-    data['mobile_no'] = this.mobileNo;
-    data['account_code'] = this.accountCode;
-    data['type'] = this.type;
-    data['token'] = this.token;
+    final Map<String, dynamic> data = <String, dynamic>{};
+    data['id'] = id;
+    data['customer_name'] = customerName;
+    data['email'] = email;
+    data['mobile_no'] = mobileNo;
+    data['account_code'] = accountCode;
+    data['type'] = type;
+    data['token'] = token;
+    data['company_name'] = companyName;
+    data['company_logo'] = companyLogo;
     return data;
   }
 }

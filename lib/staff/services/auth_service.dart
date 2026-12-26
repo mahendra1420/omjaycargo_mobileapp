@@ -2,7 +2,9 @@ import 'dart:async';
 
 import '../../data/repository/user_repository.dart';
 import '../../data/shared_preference.dart';
+import '../../helpers/helper.dart';
 import 'firestore_service.dart';
+import 'hrms_profile_service.dart';
 
 class AuthException implements Exception {
   final String message;
@@ -35,8 +37,16 @@ class AuthService {
       StreamController<StaffUser?>.broadcast();
 
   final StaffUser? _userOverride;
+  final UserRepository? _userRepository;
+  final HrmsProfileService? _profileService;
 
-  AuthService({StaffUser? userOverride}) : _userOverride = userOverride;
+  AuthService({
+    StaffUser? userOverride,
+    UserRepository? userRepository,
+    HrmsProfileService? profileService,
+  })  : _userOverride = userOverride,
+        _userRepository = userRepository,
+        _profileService = profileService;
 
   Stream<StaffUser?> get authStateChanges async* {
     yield currentUser;
@@ -46,7 +56,8 @@ class AuthService {
   StaffUser? get currentUser {
     if (_userOverride != null) return _userOverride;
     if (!PreferenceManager.getIsUserLoggedIn()) return null;
-    final userId = PreferenceManager.getUserId();
+    final hrmsUserId = PreferenceManager.getHrmsUserId();
+    final userId = hrmsUserId > 0 ? hrmsUserId : PreferenceManager.getUserId();
     if (userId == 0) return null;
     final name = PreferenceManager.getFirstName();
     final email = PreferenceManager.getEmail();
@@ -72,7 +83,7 @@ class AuthService {
     required String idOrEmail,
     required String password,
   }) async {
-    final response = await UserRepository().loginUser(
+    final response = await (_userRepository ?? UserRepository()).loginUser(
       idOrEmail.trim(),
       password,
     );
@@ -81,18 +92,34 @@ class AuthService {
       throw AuthException(response.message ?? 'Invalid credentials.');
     }
 
+    final userType = (data.type ?? 'staff').trim().toLowerCase();
+
     await Future.wait<void>([
       PreferenceManager.setIsUserLoggedIn(true),
       PreferenceManager.setUserId(data.id ?? 0),
+      PreferenceManager.setHrmsUserId(0),
       PreferenceManager.setFirstName(data.customerName ?? ''),
       PreferenceManager.setEmail(data.email ?? ''),
       PreferenceManager.setPhoneNumber(data.mobileNo ?? ''),
       PreferenceManager.setAccessToken(data.token ?? ''),
       PreferenceManager.setAgentCode(data.accountCode ?? ''),
       PreferenceManager.setUserType(
-        (data.type ?? 'staff').trim().toLowerCase(),
+        userType.isNotEmpty ? userType : 'staff',
+      ),
+      PreferenceManager.setCompanyLogo(
+        Helper.resolveCompanyLogoUrl(data.companyLogo) ?? '',
       ),
     ]);
+
+    if (userType == 'staff') {
+      final resolvedEmail = (data.email ?? '').trim().isNotEmpty
+          ? data.email!.trim()
+          : (idOrEmail.contains('@') ? idOrEmail.trim() : '');
+      if (resolvedEmail.isNotEmpty) {
+        await (_profileService ?? HrmsProfileService())
+            .resolveAndPersistHrmsUserId(email: resolvedEmail);
+      }
+    }
 
     final user = currentUser!;
     _authStateController.add(user);
@@ -132,12 +159,14 @@ class AuthService {
     await Future.wait<void>([
       PreferenceManager.setIsUserLoggedIn(false),
       PreferenceManager.setUserId(0),
+      PreferenceManager.setHrmsUserId(0),
       PreferenceManager.setFirstName(''),
       PreferenceManager.setEmail(''),
       PreferenceManager.setPhoneNumber(''),
       PreferenceManager.setAccessToken(''),
       PreferenceManager.setAgentCode(''),
       PreferenceManager.setUserType(''),
+      PreferenceManager.setCompanyLogo(''),
     ]);
     _authStateController.add(null);
   }

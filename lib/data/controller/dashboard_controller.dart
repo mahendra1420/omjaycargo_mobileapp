@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/models/dashboard_model.dart';
 import 'package:omjaycargo/data/repository/dashboard_repository.dart';
+import 'package:omjaycargo/data/shared_preference.dart';
 import 'package:omjaycargo/helpers/helper.dart';
 
 class DashboardController extends GetxController {
@@ -24,6 +25,9 @@ class DashboardController extends GetxController {
           : (response.message?.toString() ?? '');
 
       if (response.result == true) {
+        await PreferenceManager.setCompanyLogo(
+          response.data?.resolvedCompanyLogoUrl ?? '',
+        );
         Helper.showSnackBar(
           'Success',
           msg.isNotEmpty ? msg : 'Fetched successfully',

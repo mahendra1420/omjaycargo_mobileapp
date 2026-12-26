@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/company_logo_image.dart';
 import 'package:omjaycargo/common_widget/omjay_drawer_widgets.dart';
 import 'package:omjaycargo/data/controller/dashboard_controller.dart';
 import 'package:omjaycargo/data/repository/app_setting_repository.dart';
@@ -239,7 +240,12 @@ class _DashboardState extends State<Dashboard> {
               crossAxisAlignment: CrossAxisAlignment.center,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Image.asset("assets/images/img_logo.png"),
+                CompanyLogoImage(
+                  logoUrl: _resolveDashboardLogoUrl(),
+                  maxHeight: 110,
+                  loadingHeight: 90,
+                  networkPadding: const EdgeInsets.symmetric(horizontal: 24),
+                ),
                 Helper.verticalSpace(10),
                 Text(
                   businessName ?? '',
@@ -399,6 +405,14 @@ class _DashboardState extends State<Dashboard> {
     );
   }
 
+  String? _resolveDashboardLogoUrl() {
+    final response = dashboardController.dashBoardResponse.value;
+    if (response != null) {
+      return response.data?.resolvedCompanyLogoUrl;
+    }
+    return Helper.resolveCompanyLogoUrl(PreferenceManager.getCompanyLogo());
+  }
+
   Drawer _buildDrawer(BuildContext context) {
     final displayName = (businessName != null && businessName!.trim().isNotEmpty)
         ? businessName!.trim()
@@ -423,7 +437,11 @@ class _DashboardState extends State<Dashboard> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 18),
-                      const OmJayDrawerLogo(),
+                      Obx(
+                        () => OmJayDrawerLogo(
+                          logoUrl: _resolveDashboardLogoUrl(),
+                        ),
+                      ),
                       const SizedBox(height: 22),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 16),

@@ -560,16 +560,18 @@ class _ClockInScreenState extends State<ClockInScreen>
         return;
       }
 
+      final effectiveEmployeeId =
+          int.tryParse(uid.trim()) != null ? uid.trim() : target.id;
       final AttendanceSubmitResult submitResult =
           widget.action == AttendanceAction.clockOut
               ? await _firestore.submitClockOut(
                   uid: uid,
-                  employeeId: target.id,
+                  employeeId: effectiveEmployeeId,
                   employeeName: target.name,
                 )
               : await _firestore.submitClockIn(
                   uid: uid,
-                  employeeId: target.id,
+                  employeeId: effectiveEmployeeId,
                   employeeName: target.name,
                 );
 

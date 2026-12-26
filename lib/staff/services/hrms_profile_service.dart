@@ -42,4 +42,22 @@ class HrmsProfileService {
     }
     return null;
   }
+
+  /// Fetches the HRMS profile for [email] and stores `data.user.id` when
+  /// [persist] is true so staff HRMS APIs use the HRMS user ID instead of the
+  /// login `source_staff_id`.
+  Future<HrmsProfile?> resolveAndPersistHrmsUserId({
+    String? email,
+    bool persist = true,
+  }) async {
+    try {
+      final profile = await getProfile(email: email);
+      if (persist && profile != null && profile.user.id > 0) {
+        await PreferenceManager.setHrmsUserId(profile.user.id);
+      }
+      return profile;
+    } catch (_) {
+      return null;
+    }
+  }
 }

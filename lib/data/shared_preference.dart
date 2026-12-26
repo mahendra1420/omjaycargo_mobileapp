@@ -19,6 +19,7 @@ class PreferenceManager {
   static const String prefIsUserLoggedIn = 'isUserLoggedIn';
 
   static const String prefUserId = 'userId';
+  static const String prefHrmsUserId = 'hrmsUserId';
   static const String prefFirstName = 'firstName';
   static const String prefImage = 'profileImage';
   static const String prefEmail = 'email';
@@ -53,6 +54,7 @@ class PreferenceManager {
   static const String prefBankBranchCode = 'pref_bank_branch_code';
   static const String prefBankAccountNumber = 'pref_bank_account_number';
   static const String preUserType = 'pref_user_type';
+  static const String prefCompanyLogo = 'companyLogo';
 
   // travel]
 
@@ -88,6 +90,12 @@ class PreferenceManager {
       _sharedPreferences?.setInt(prefUserId, userId) ?? Future.value(false);
 
   static int getUserId() => _sharedPreferences?.getInt(prefUserId) ?? 0;
+
+  static Future<bool> setHrmsUserId(int userId) =>
+      _sharedPreferences?.setInt(prefHrmsUserId, userId) ??
+      Future.value(false);
+
+  static int getHrmsUserId() => _sharedPreferences?.getInt(prefHrmsUserId) ?? 0;
 
   static setProfileImage(String imageUrl) {
     _sharedPreferences?.setString(prefImage, imageUrl);
@@ -282,6 +290,13 @@ class PreferenceManager {
 
   static String getUserType() =>
       _sharedPreferences?.getString(preUserType) ?? '';
+
+  static Future<bool> setCompanyLogo(String logoUrl) =>
+      _sharedPreferences?.setString(prefCompanyLogo, logoUrl) ??
+      Future.value(false);
+
+  static String getCompanyLogo() =>
+      _sharedPreferences?.getString(prefCompanyLogo) ?? '';
 
   // Delete
   static Future<bool?> remove(String key) async =>

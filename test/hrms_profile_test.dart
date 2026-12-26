@@ -3,8 +3,14 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:get/get.dart';
+import 'package:omjaycargo/data/controller/user_controller.dart';
+import 'package:omjaycargo/data/repository/user_repository.dart';
+import 'package:omjaycargo/data/shared_preference.dart';
 import 'package:omjaycargo/helpers/app_url.dart';
+import 'package:omjaycargo/helpers/screen_constant.dart';
 import 'package:omjaycargo/network/api_client.dart';
 import 'package:omjaycargo/staff/models/employee.dart';
 import 'package:omjaycargo/staff/models/hrms_profile.dart';
@@ -134,7 +140,12 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() {
+    FlutterSecureStorage.setMockInitialValues({});
     SharedPreferences.setMockInitialValues({});
+  });
+
+  tearDown(() {
+    Get.reset();
   });
 
   group('HrmsProfile model & service', () {
@@ -202,6 +213,325 @@ void main() {
   });
 
   group('HomeScreen & EmployeesScreen profile integration', () {
+    testWidgets(
+        'UserController.login resolves and stores HRMS user.id (125) for staff using login email',
+        (tester) async {
+      await tester.runAsync(() => PreferenceManager.init());
+      final calledUris = <String>[];
+
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: AppUrl.baseURL,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        calledUris.add(options.uri.toString());
+        if (options.uri.toString().contains('/customer/login')) {
+          return _jsonResponse({
+            'result': true,
+            'message': 'Login Successfully.',
+            'data': {
+              'id': 107,
+              'customer_name': 'Test',
+              'email': 'test211@gmail.com',
+              'mobile_no': '9876543210',
+              'account_code': null,
+              'type': 'staff',
+              'token': 'staff-jwt-token',
+            },
+          });
+        }
+        if (options.uri.toString().contains('/profile')) {
+          return _jsonResponse(_sampleProfilePayload());
+        }
+        return _jsonResponse({'status': true});
+      });
+
+      final apiClient = ApiClient(dio: dio);
+      final controller = UserController(
+        repository: UserRepository(apiClient: apiClient),
+        profileService: HrmsProfileService(apiClient: apiClient),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          scaffoldMessengerKey: GlobalKey<ScaffoldMessengerState>(),
+          home: const Scaffold(body: SizedBox()),
+          getPages: [
+            GetPage(
+              name: AppScreen.staffHome,
+              page: () => const Scaffold(body: Text('Staff Home Route')),
+            ),
+            GetPage(
+              name: AppScreen.dashboard,
+              page: () => const Scaffold(body: Text('Customer Dashboard Route')),
+            ),
+          ],
+        ),
+      );
+
+      await tester.runAsync(
+        () => controller.login('test211@gmail.com', '123456789'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(PreferenceManager.getUserId(), 107);
+      expect(PreferenceManager.getHrmsUserId(), 125);
+      expect(AuthService().currentUser?.uid, '125');
+      expect(
+        calledUris,
+        contains(
+          'https://hrms.luckyenterprise.co/api/profile?email=test211%40gmail.com',
+        ),
+      );
+      expect(find.text('Staff Home Route'), findsOneWidget);
+    });
+
+    testWidgets(
+        'UserController.login does not call HRMS profile for customer login',
+        (tester) async {
+      await tester.runAsync(() => PreferenceManager.init());
+      await PreferenceManager.setHrmsUserId(125);
+      final calledUris = <String>[];
+
+      final dio = Dio(
+        BaseOptions(
+          baseUrl: AppUrl.baseURL,
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+          },
+        ),
+      );
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        calledUris.add(options.uri.toString());
+        return _jsonResponse({
+          'result': true,
+          'message': 'Login Successfully.',
+          'data': {
+            'id': 16,
+            'customer_name': 'GENIUS ORTHO PVT LTD',
+            'email': 'GENIUS@GMAIL.COM',
+            'mobile_no': '8866000042',
+            'account_code': 'C16',
+            'type': 'customer',
+            'token': 'cust-jwt-token',
+          },
+        });
+      });
+
+      final apiClient = ApiClient(dio: dio);
+      final controller = UserController(
+        repository: UserRepository(apiClient: apiClient),
+        profileService: HrmsProfileService(apiClient: apiClient),
+      );
+
+      await tester.pumpWidget(
+        GetMaterialApp(
+          scaffoldMessengerKey: GlobalKey<ScaffoldMessengerState>(),
+          home: const Scaffold(body: SizedBox()),
+          getPages: [
+            GetPage(
+              name: AppScreen.staffHome,
+              page: () => const Scaffold(body: Text('Staff Home Route')),
+            ),
+            GetPage(
+              name: AppScreen.dashboard,
+              page: () => const Scaffold(body: Text('Customer Dashboard Route')),
+            ),
+          ],
+        ),
+      );
+
+      await tester.runAsync(
+        () => controller.login('GENIUS@GMAIL.COM', '123456789'),
+      );
+      await tester.pumpAndSettle();
+
+      expect(PreferenceManager.getUserId(), 16);
+      expect(PreferenceManager.getHrmsUserId(), 0);
+      expect(calledUris.any((u) => u.contains('/profile')), isFalse);
+      expect(find.text('Customer Dashboard Route'), findsOneWidget);
+    });
+
+    test(
+        'AuthService.signIn uses HRMS user.id (125) and FirestoreService sends 125 to staff APIs',
+        () async {
+      await PreferenceManager.init();
+      final recordedRequests = <({String method, String url, dynamic body})>[];
+
+      final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        recordedRequests.add((
+          method: options.method,
+          url: options.uri.toString(),
+          body: options.data,
+        ));
+        final url = options.uri.toString();
+        if (url.contains('/customer/login')) {
+          return _jsonResponse({
+            'result': true,
+            'message': 'Login Successfully.',
+            'data': {
+              'id': 107,
+              'customer_name': 'Test',
+              'email': 'test211@gmail.com',
+              'mobile_no': '9876543210',
+              'type': 'staff',
+              'token': 'staff-token',
+            },
+          });
+        }
+        if (url.contains('/profile')) {
+          return _jsonResponse(_sampleProfilePayload());
+        }
+        if (url.contains('/face-data/125')) {
+          return _jsonResponse(
+            {'status': false, 'message': 'Not found'},
+            statusCode: 404,
+          );
+        }
+        return _jsonResponse({'status': true, 'data': {}});
+      });
+
+      final apiClient = ApiClient(dio: dio);
+      final auth = AuthService(
+        userRepository: UserRepository(apiClient: apiClient),
+        profileService: HrmsProfileService(apiClient: apiClient),
+      );
+
+      final user = await auth.signIn(
+        idOrEmail: 'test211@gmail.com',
+        password: '123456789',
+      );
+      expect(user.uid, '125');
+      expect(PreferenceManager.getUserId(), 107);
+      expect(PreferenceManager.getHrmsUserId(), 125);
+
+      final firestore = FirestoreService(
+        apiClient: apiClient,
+        storage: StorageService(),
+      );
+      final seeded = await firestore.getEmployeeByUid(user.uid);
+      expect(seeded, isNotNull);
+      expect(seeded!.uid, '125');
+      expect(seeded.id, '125');
+      expect(seeded.name, 'Test');
+      expect(seeded.email, 'test211@gmail.com');
+
+      await firestore.saveEmployeeProfile(
+        uid: user.uid,
+        employeeId: seeded.id,
+        name: seeded.name,
+        embeddings: const {
+          'front': [1.0, 0.0],
+        },
+      );
+      await firestore.submitClockIn(
+        uid: user.uid,
+        employeeId: seeded.id,
+        employeeName: seeded.name,
+      );
+      await firestore.submitClockOut(
+        uid: user.uid,
+        employeeId: seeded.id,
+        employeeName: seeded.name,
+      );
+
+      expect(
+        recordedRequests.any(
+          (r) =>
+              r.method == 'GET' &&
+              r.url == 'https://hrms.luckyenterprise.co/api/face-data/125',
+        ),
+        isTrue,
+      );
+      final saveCall = recordedRequests.firstWhere(
+        (r) => r.method == 'POST' && r.url.endsWith('/api/face-data'),
+      );
+      expect((saveCall.body as Map)['user_id'], 125);
+
+      final clockInCall = recordedRequests.firstWhere(
+        (r) => r.method == 'POST' && r.url.endsWith('/attendance/clock-in'),
+      );
+      expect((clockInCall.body as Map)['employee_id'], 125);
+
+      final clockOutCall = recordedRequests.firstWhere(
+        (r) => r.method == 'POST' && r.url.endsWith('/attendance/clock-out'),
+      );
+      expect((clockOutCall.body as Map)['employee_id'], 125);
+
+      await auth.signOut();
+      expect(PreferenceManager.getHrmsUserId(), 0);
+      expect(auth.currentUser, isNull);
+    });
+
+    testWidgets('HomeScreen resolves HRMS user.id (125) before staff API calls',
+        (tester) async {
+      final calledUrls = <String>[];
+      final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        calledUrls.add(options.uri.toString());
+        if (options.path.contains('/face-data/')) {
+          return _jsonResponse({
+            'status': true,
+            'data': {
+              'id': 2,
+              'user_id': 125,
+              'embeddings': <String, dynamic>{},
+            },
+          });
+        }
+        if (options.path.contains('/attendance/history/')) {
+          return _jsonResponse({'status': true, 'data': []});
+        }
+        if (options.path.contains('/profile')) {
+          return _jsonResponse(_sampleProfilePayload());
+        }
+        return _jsonResponse({'status': true, 'data': []});
+      });
+      final apiClient = ApiClient(dio: dio);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Staff',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            firestoreService: FirestoreService(
+              apiClient: apiClient,
+              storage: StorageService(),
+            ),
+            profileService: HrmsProfileService(apiClient: apiClient),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test'), findsOneWidget);
+      expect(
+        find.text('EMP000137  •  LUCKY ENTERPRISE  •  Admin'),
+        findsOneWidget,
+      );
+      expect(
+        calledUrls,
+        containsAllInOrder([
+          'https://hrms.luckyenterprise.co/api/profile?email=test211%40gmail.com',
+          'https://hrms.luckyenterprise.co/api/face-data/125',
+          'https://hrms.luckyenterprise.co/api/attendance/history/125',
+        ]),
+      );
+    });
+
     testWidgets('HomeScreen fetches and renders HRMS profile info',
         (tester) async {
       final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));

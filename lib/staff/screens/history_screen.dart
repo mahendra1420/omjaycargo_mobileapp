@@ -8,12 +8,14 @@ import '../services/firestore_service.dart';
 import '../widgets/staff_ui.dart';
 
 class HistoryScreen extends StatefulWidget {
+  final String? employeeId;
   final AuthService? authService;
   final FirestoreService? firestoreService;
   final List<ClockInRecord>? initialRecords;
 
   const HistoryScreen({
     super.key,
+    this.employeeId,
     this.authService,
     this.firestoreService,
     this.initialRecords,
@@ -47,8 +49,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   Future<void> _load() async {
+    final explicitId = widget.employeeId?.trim() ?? '';
     final user = _auth.currentUser;
-    if (user == null) {
+    final targetUid = explicitId.isNotEmpty ? explicitId : (user?.uid ?? '');
+    if (targetUid.isEmpty) {
       setState(() {
         _loading = false;
         _error = 'Please sign in to view your attendance history.';
@@ -62,7 +66,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     });
 
     try {
-      final records = await _firestore.loadClockInsNewestFirst(user.uid);
+      final records = await _firestore.loadClockInsNewestFirst(targetUid);
       if (!mounted) return;
       setState(() {
         _records = records;

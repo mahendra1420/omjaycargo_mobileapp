@@ -69,11 +69,26 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
         _auth.currentUser?.email ??
         PreferenceManager.getEmail();
     if (email.trim().isEmpty) return;
-    try {
-      final profile = await _profileService.getProfile(email: email);
-      if (!mounted || profile == null) return;
-      setState(() => _hrmsProfile = profile);
-    } catch (_) {}
+    final profile = await _profileService.resolveAndPersistHrmsUserId(
+      email: email,
+      persist: widget.authService == null,
+    );
+    if (!mounted || profile == null) return;
+    Employee? refreshedEmp;
+    if (profile.user.id > 0 && _employee?.uid != profile.user.id.toString()) {
+      try {
+        refreshedEmp = await _firestore.getEmployeeByUid(
+          profile.user.id.toString(),
+        );
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    setState(() {
+      _hrmsProfile = profile;
+      if (refreshedEmp != null) {
+        _employee = refreshedEmp;
+      }
+    });
   }
 
   Future<void> _load() async {
@@ -92,13 +107,14 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     });
 
     try {
-      final emp = await _firestore.getEmployeeByUid(user.uid);
-      HrmsProfile? profile;
-      try {
-        profile = await _profileService.getProfile(
-          email: emp?.email ?? user.email,
-        );
-      } catch (_) {}
+      final profile = await _profileService.resolveAndPersistHrmsUserId(
+        email: user.email,
+        persist: widget.authService == null,
+      );
+      final resolvedUid = (profile != null && profile.user.id > 0)
+          ? profile.user.id.toString()
+          : user.uid;
+      final emp = await _firestore.getEmployeeByUid(resolvedUid);
       if (!mounted) return;
       setState(() {
         _employee = emp;

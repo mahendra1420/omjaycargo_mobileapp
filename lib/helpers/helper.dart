@@ -7,6 +7,24 @@ class Helper {
   static final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
       GlobalKey<ScaffoldMessengerState>();
 
+  /// Resolves a raw company logo path or URL into a full HTTP(S) URL, or
+  /// returns `null` when empty/invalid so callers can show the fallback asset.
+  static String? resolveCompanyLogoUrl(String? rawLogo) {
+    final raw = rawLogo?.trim();
+    if (raw == null || raw.isEmpty || raw.toLowerCase() == 'null') {
+      return null;
+    }
+    final lower = raw.toLowerCase();
+    if (lower.startsWith('http://') || lower.startsWith('https://')) {
+      return raw;
+    }
+    final cleaned = raw.startsWith('/') ? raw.substring(1) : raw;
+    if (cleaned.startsWith('public/')) {
+      return 'https://luckyenterprise.co/$cleaned';
+    }
+    return 'https://luckyenterprise.co/public/$cleaned';
+  }
+
   static verticalSpace(double size) => SizedBox(height: size);
   static horizontalSpace(double size) => SizedBox(width: size);
 

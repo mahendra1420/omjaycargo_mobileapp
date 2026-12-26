@@ -246,12 +246,14 @@ class HrmsProfile {
   final bool faceRegistered;
   final HrmsBasicInformation? basicInformation;
   final HrmsEmploymentDetails? employmentDetails;
+  final String? companyLogo;
 
   const HrmsProfile({
     required this.user,
     required this.faceRegistered,
     this.basicInformation,
     this.employmentDetails,
+    this.companyLogo,
   });
 
   HrmsEmployeeRecord? get employee => user.employee;
@@ -312,6 +314,8 @@ class HrmsProfile {
 
     final rawBasic = json['basic_information'];
     final rawEmployment = json['employment_details'];
+    final rawEmployee = userMap['employee'];
+    final rawBranch = rawEmployee is Map ? rawEmployee['branch'] : null;
 
     return HrmsProfile(
       user: HrmsUser.fromJson(userMap),
@@ -324,6 +328,11 @@ class HrmsProfile {
               Map<String, dynamic>.from(rawEmployment),
             )
           : null,
+      companyLogo: _cleanOpt(
+        json['company_logo'] ??
+            userMap['company_logo'] ??
+            (rawBranch is Map ? rawBranch['company_logo'] : null),
+      ),
     );
   }
 }

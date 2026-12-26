@@ -5,6 +5,8 @@ import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 
 import '../../common_widget/omjay_drawer_widgets.dart';
+import '../../data/shared_preference.dart';
+import '../../helpers/helper.dart';
 import '../../screen/login.dart' as app_login;
 import '../models/clock_in_record.dart';
 import '../models/employee.dart';
@@ -86,10 +88,20 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      final emp = await _firestore.getEmployeeByUid(user.uid);
+      final hrmsProfile = await _profileService.resolveAndPersistHrmsUserId(
+        email: user.email,
+        persist: widget.authService == null,
+      );
+      final resolvedStaffUid =
+          (hrmsProfile != null && hrmsProfile.user.id > 0)
+              ? hrmsProfile.user.id.toString()
+              : user.uid;
+
+      final emp = await _firestore.getEmployeeByUid(resolvedStaffUid);
       ClockInRecord? todayRec;
       try {
-        final history = await _firestore.loadClockInsNewestFirst(user.uid);
+        final history =
+            await _firestore.loadClockInsNewestFirst(resolvedStaffUid);
         final todayKey = FirestoreService.formatDateKey(DateTime.now());
         for (final r in history) {
           final rKey = FirestoreService.formatDateKey(r.displayDate);
@@ -100,20 +112,27 @@ class _HomeScreenState extends State<HomeScreen> {
         }
       } catch (_) {}
 
-      HrmsProfile? hrmsProfile;
-      try {
-        hrmsProfile = await _profileService.getProfile(
-          email: emp?.email ?? user.email,
-        );
-      } catch (_) {}
+      final effectiveEmp = (emp != null &&
+              hrmsProfile != null &&
+              emp.name == 'Staff' &&
+              hrmsProfile.displayName.trim().isNotEmpty)
+          ? emp.copyWith(
+              name: hrmsProfile.displayName.trim(),
+              email: emp.email ??
+                  (hrmsProfile.displayEmail.isNotEmpty
+                      ? hrmsProfile.displayEmail
+                      : null),
+              mobileNo: emp.mobileNo ?? hrmsProfile.phoneNumber,
+            )
+          : emp;
 
       if (!mounted) return;
       setState(() {
-        _employee = emp;
+        _employee = effectiveEmp;
         _hrmsProfile = hrmsProfile;
         _todayAttendance = todayRec;
         _loadingProfile = false;
-        if (emp == null) {
+        if (effectiveEmp == null) {
           _profileError = 'No employee profile found for this account.';
         }
       });
@@ -193,7 +212,17 @@ class _HomeScreenState extends State<HomeScreen> {
     final hrmsUser = hrmsProfile?.user;
     final staffName = hrmsProfile?.displayName ??
         (_employee?.name ?? _auth.currentUser?.displayName ?? 'Employee');
-    final staffId = _employee?.id ?? _auth.currentUser?.uid ?? '';
+    final staffId = (hrmsUser != null && hrmsUser.id > 0)
+        ? hrmsUser.id.toString()
+        : (_employee?.uid.isNotEmpty == true
+            ? _employee!.uid
+            : (_employee?.id.isNotEmpty == true
+                ? _employee!.id
+                : (_auth.currentUser?.uid ?? '')));
+    final staffEmail = (hrmsProfile != null &&
+            hrmsProfile.displayEmail.trim().isNotEmpty)
+        ? hrmsProfile.displayEmail.trim()
+        : (_employee?.email ?? _auth.currentUser?.email);
     final empCode = hrmsProfile?.employeeCode;
     final branch = hrmsProfile?.branchName;
     final department = hrmsProfile?.departmentName;
@@ -462,7 +491,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             onTap: () => Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => const HistoryScreen(),
+                                builder: (_) => HistoryScreen(
+                                  employeeId: staffId.isNotEmpty ? staffId : null,
+                                ),
                               ),
                             ),
                           ),
@@ -475,10 +506,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => LeaveScreen(
-                                  employeeId: _employee?.id ??
-                                      _auth.currentUser?.uid,
-                                  email: _employee?.email ??
-                                      _auth.currentUser?.email,
+                                  employeeId: staffId.isNotEmpty ? staffId : null,
+                                  email: staffEmail,
                                 ),
                               ),
                             ),
@@ -492,10 +521,8 @@ class _HomeScreenState extends State<HomeScreen> {
                               context,
                               MaterialPageRoute(
                                 builder: (_) => PersonalExpenseScreen(
-                                  employeeId: _employee?.id ??
-                                      _auth.currentUser?.uid,
-                                  email: _employee?.email ??
-                                      _auth.currentUser?.email,
+                                  employeeId: staffId.isNotEmpty ? staffId : null,
+                                  email: staffEmail,
                                 ),
                               ),
                             ),
@@ -778,7 +805,16 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 18),
-                      const Center(child: OmJayDrawerLogo()),
+                      Center(
+                        child: OmJayDrawerLogo(
+                          logoUrl: Helper.resolveCompanyLogoUrl(
+                                _hrmsProfile?.companyLogo,
+                              ) ??
+                              Helper.resolveCompanyLogoUrl(
+                                PreferenceManager.getCompanyLogo(),
+                              ),
+                        ),
+                      ),
                       const SizedBox(height: 22),
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18),
@@ -857,7 +893,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (_) => const HistoryScreen(),
+                              builder: (_) => HistoryScreen(
+                                employeeId: staffId.isNotEmpty ? staffId : null,
+                              ),
                             ),
                           );
                         },
@@ -871,8 +909,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => LeaveScreen(
-                                employeeId: _employee?.id ?? user?.uid,
-                                email: _employee?.email ?? user?.email,
+                                employeeId: staffId.isNotEmpty
+                                    ? staffId
+                                    : (_employee?.id ?? user?.uid),
+                                email: email.isNotEmpty
+                                    ? email
+                                    : (_employee?.email ?? user?.email),
                               ),
                             ),
                           );
@@ -887,8 +929,12 @@ class _HomeScreenState extends State<HomeScreen> {
                             context,
                             MaterialPageRoute(
                               builder: (_) => PersonalExpenseScreen(
-                                employeeId: _employee?.id ?? user?.uid,
-                                email: _employee?.email ?? user?.email,
+                                employeeId: staffId.isNotEmpty
+                                    ? staffId
+                                    : (_employee?.id ?? user?.uid),
+                                email: email.isNotEmpty
+                                    ? email
+                                    : (_employee?.email ?? user?.email),
                               ),
                             ),
                           );
