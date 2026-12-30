@@ -423,102 +423,94 @@ void main() {
     expect(PreferenceManager.getCompanyLogo(), isEmpty);
   });
 
-  testWidgets('Staff HomeScreen drawer renders company_logo from login/profile',
+  testWidgets('Staff HomeScreen opens Stitch identity drawer without overflow',
       (tester) async {
-    const logoUrl =
-        'https://luckyenterprise.co/public/assets/images/company_image/staff_brand.jpg';
-    final pngBytes = _createValidPngBytes();
-    debugNetworkImageHttpClientProvider =
-        () => _FakeHttpClient(statusCode: 200, bodyBytes: pngBytes);
-    try {
-      tester.view.physicalSize = const Size(360, 640);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
 
-      SharedPreferences.setMockInitialValues({});
-      await PreferenceManager.init();
-      await PreferenceManager.setCompanyLogo(logoUrl);
+    SharedPreferences.setMockInitialValues({});
+    await PreferenceManager.init();
+    await PreferenceManager.setCompanyLogo(
+      'https://luckyenterprise.co/public/assets/images/company_image/staff_brand.jpg',
+    );
 
-      final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
-      dio.httpClientAdapter = _MockDioAdapter(
-        (options) async => ResponseBody.fromString(
-          jsonEncode({'status': true, 'data': []}),
-          200,
-          headers: {
-            Headers.contentTypeHeader: ['application/json'],
-          },
-        ),
-      );
-      final apiClient = ApiClient(dio: dio);
+    final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
+    dio.httpClientAdapter = _MockDioAdapter(
+      (options) async => ResponseBody.fromString(
+        jsonEncode({'status': true, 'data': []}),
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/json'],
+        },
+      ),
+    );
+    final apiClient = ApiClient(dio: dio);
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: HomeScreen(
-            authService: AuthService(
-              userOverride: const StaffUser(
-                uid: '107',
-                displayName: 'Test Staff',
-                email: 'staff@gmail.com',
-              ),
-            ),
-            firestoreService: FirestoreService(
-              apiClient: apiClient,
-              storage: StorageService(),
-            ),
-            profileService: HrmsProfileService(apiClient: apiClient),
-            initialEmployee: Employee(
-              id: '107',
+    await tester.pumpWidget(
+      MaterialApp(
+        home: HomeScreen(
+          authService: AuthService(
+            userOverride: const StaffUser(
               uid: '107',
-              name: 'Test Staff',
+              displayName: 'Test Staff',
               email: 'staff@gmail.com',
-              embeddings: const {
-                'front': [0.1, 0.2],
-              },
-              registeredAt: DateTime(2026, 1, 1),
             ),
-            initialHrmsProfile: HrmsProfile.fromJson({
-              'user': {
-                'id': 125,
-                'name': 'Test Staff',
-                'email': 'staff@gmail.com',
-                'status': 'active',
-              },
-              'face_registered': true,
-            }),
-            debugToolsOverride: false,
           ),
+          firestoreService: FirestoreService(
+            apiClient: apiClient,
+            storage: StorageService(),
+          ),
+          profileService: HrmsProfileService(apiClient: apiClient),
+          initialEmployee: Employee(
+            id: '107',
+            uid: '107',
+            name: 'Test Staff',
+            email: 'staff@gmail.com',
+            embeddings: const {
+              'front': [0.1, 0.2],
+            },
+            registeredAt: DateTime(2026, 1, 1),
+          ),
+          initialHrmsProfile: HrmsProfile.fromJson({
+            'user': {
+              'id': 125,
+              'name': 'Test Staff',
+              'email': 'staff@gmail.com',
+              'status': 'active',
+            },
+            'face_registered': true,
+          }),
+          debugToolsOverride: false,
         ),
-      );
-      await tester.pumpAndSettle();
+      ),
+    );
+    await tester.pump();
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 50)),
+    );
+    await tester.pumpAndSettle();
 
-      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
-      await tester.pump();
-      await tester.runAsync(
-        () => Future<void>.delayed(const Duration(milliseconds: 50)),
-      );
-      await tester.pumpAndSettle();
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
 
-      final drawerLogoFinder = find.descendant(
-        of: find.byType(Drawer),
-        matching: find.byType(OmJayDrawerLogo),
-      );
-      expect(drawerLogoFinder, findsOneWidget);
-      final drawerNetworkImages = tester
-          .widgetList<Image>(
-            find.descendant(of: drawerLogoFinder, matching: find.byType(Image)),
-          )
-          .where(
-            (widget) =>
-                widget.image is NetworkImage &&
-                (widget.image as NetworkImage).url == logoUrl,
-          );
-      expect(drawerNetworkImages, hasLength(1));
-      expect(tester.takeException(), isNull);
-    } finally {
-      debugNetworkImageHttpClientProvider = null;
-    }
+    final drawer = find.byType(Drawer);
+    expect(drawer, findsOneWidget);
+    expect(
+      find.descendant(of: drawer, matching: find.byType(OmJayDrawerLogo)),
+      findsNothing,
+    );
+    expect(
+      find.descendant(of: drawer, matching: find.text('Test Staff')),
+      findsNWidgets(2),
+    );
+    expect(
+      find.descendant(of: drawer, matching: find.byTooltip('Close menu')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
   });
 }

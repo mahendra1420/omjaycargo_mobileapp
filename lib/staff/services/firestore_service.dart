@@ -6,6 +6,7 @@ import '../../network/api_client.dart';
 import '../../network/api_exception.dart';
 import '../models/clock_in_record.dart';
 import '../models/employee.dart';
+import '../models/location_history.dart';
 import 'face_match_service.dart';
 import 'storage_service.dart';
 
@@ -28,8 +29,9 @@ class AttendanceSubmitResult {
 }
 
 /// Staff data service bridging the OmJayCargo HRMS REST endpoints (`face-data`,
-/// `attendance/clock-in`, `attendance/clock-out`, `attendance/history`) with
-/// local [StorageService] caching and login session metadata.
+/// `attendance/clock-in`, `attendance/clock-out`, `attendance/location`,
+/// `attendance/location-history`, `attendance/history`) with local
+/// [StorageService] caching and login session metadata.
 class FirestoreService {
   final ApiClient _apiClient;
   final StorageService _storage;
@@ -68,7 +70,10 @@ class FirestoreService {
         (loginId > 0 && loginId.toString() == cleanUid);
   }
 
-  Employee _sessionSeedEmployee(String uid, {Map<String, List<double>>? embeddings}) {
+  Employee _sessionSeedEmployee(
+    String uid, {
+    Map<String, List<double>>? embeddings,
+  }) {
     final isSessionUser = _isSessionUserUid(uid);
     final name = isSessionUser ? PreferenceManager.getFirstName() : '';
     final email = isSessionUser ? PreferenceManager.getEmail() : '';
@@ -126,7 +131,8 @@ class FirestoreService {
           // HRMS returns 404 when the staff user has not enrolled face data yet.
           final local = await _findLocal(uid);
           if (_isSessionUserUid(uid)) {
-            final emptyProfile = _sessionSeedEmployee(uid, embeddings: const {});
+            final emptyProfile =
+                _sessionSeedEmployee(uid, embeddings: const {});
             await _upsertLocalEmployee(emptyProfile);
             return emptyProfile;
           }
@@ -178,19 +184,16 @@ class FirestoreService {
       }
     }
 
-    final existing = await _findLocal(uid) ?? await _findLocal(employeeId.trim());
+    final existing =
+        await _findLocal(uid) ?? await _findLocal(employeeId.trim());
     final updated = Employee(
       uid: uid,
       id: employeeId.trim(),
       name: name.trim(),
       email: existing?.email ??
-          (_isSessionUserUid(uid)
-              ? PreferenceManager.getEmail()
-              : null),
+          (_isSessionUserUid(uid) ? PreferenceManager.getEmail() : null),
       mobileNo: existing?.mobileNo ??
-          (_isSessionUserUid(uid)
-              ? PreferenceManager.getPhoneNumber()
-              : null),
+          (_isSessionUserUid(uid) ? PreferenceManager.getPhoneNumber() : null),
       embeddings: normalizedEmbeddings,
       registeredAt: existing?.registeredAt ?? DateTime.now(),
     );
@@ -240,11 +243,15 @@ class FirestoreService {
   static String formatDateKey(DateTime dateTime) =>
       DateFormat('yyyy-MM-dd').format(dateTime);
 
-  /// Records a clock-in via `POST /api/attendance/clock-in`.
+  /// Records a clock-in via `POST /api/attendance/clock-in` including current
+  /// GPS coordinates and resolved address when provided.
   Future<AttendanceSubmitResult> submitClockIn({
     required String uid,
     required String employeeId,
     required String employeeName,
+    double? latitude,
+    double? longitude,
+    String? address,
     DateTime? now,
   }) async {
     final currentTime = now ?? DateTime.now();
@@ -253,9 +260,16 @@ class FirestoreService {
 
     if (useRemoteApi) {
       try {
+        final payload = <String, dynamic>{
+          'employee_id': _parseId(targetId),
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+          if (address != null && address.trim().isNotEmpty)
+            'address': address.trim(),
+        };
         final res = await _apiClient.post(
           AppUrl.attendanceClockIn,
-          {'employee_id': _parseId(targetId)},
+          payload,
           useToken: false,
         );
         final msg = _apiMessage(res, 'Clocked in successfully.');
@@ -275,6 +289,9 @@ class FirestoreService {
                   employeeName: employeeName,
                   clockedAt: currentTime,
                   dateKey: dateKey,
+                  clockInLatitude: latitude,
+                  clockInLongitude: longitude,
+                  clockInAddress: address,
                 );
           if (res is Map && res['already_clocked_in'] == true) {
             return AttendanceSubmitResult(
@@ -283,7 +300,8 @@ class FirestoreService {
               message: msg,
             );
           }
-          await _storage.saveClockIns([record, ...await _storage.loadClockIns()]);
+          await _storage
+              .saveClockIns([record, ...await _storage.loadClockIns()]);
           return AttendanceSubmitResult(
             status: AttendanceSubmitStatus.recorded,
             record: record,
@@ -343,6 +361,9 @@ class FirestoreService {
         employeeName: employeeName,
         clockedAt: currentTime,
         dateKey: dateKey,
+        clockInLatitude: latitude,
+        clockInLongitude: longitude,
+        clockInAddress: address,
       ),
     );
   }
@@ -367,11 +388,15 @@ class FirestoreService {
     return null;
   }
 
-  /// Records a clock-out via `POST /api/attendance/clock-out`.
+  /// Records a clock-out via `POST /api/attendance/clock-out` including current
+  /// GPS coordinates and resolved address when provided.
   Future<AttendanceSubmitResult> submitClockOut({
     required String uid,
     required String employeeId,
     required String employeeName,
+    double? latitude,
+    double? longitude,
+    String? address,
     DateTime? now,
   }) async {
     final currentTime = now ?? DateTime.now();
@@ -380,9 +405,16 @@ class FirestoreService {
 
     if (useRemoteApi) {
       try {
+        final payload = <String, dynamic>{
+          'employee_id': _parseId(targetId),
+          if (latitude != null) 'latitude': latitude,
+          if (longitude != null) 'longitude': longitude,
+          if (address != null && address.trim().isNotEmpty)
+            'address': address.trim(),
+        };
         final res = await _apiClient.post(
           AppUrl.attendanceClockOut,
-          {'employee_id': _parseId(targetId)},
+          payload,
           useToken: false,
         );
         final msg = _apiMessage(res, 'Clocked out successfully.');
@@ -405,6 +437,9 @@ class FirestoreService {
                   clockedAt: currentTime,
                   clockOutAt: currentTime,
                   dateKey: dateKey,
+                  clockOutLatitude: latitude,
+                  clockOutLongitude: longitude,
+                  clockOutAddress: address,
                 )
               : ClockInRecord(
                   uid: parsed.uid,
@@ -418,7 +453,14 @@ class FirestoreService {
                   dateKey: parsed.dateKey ?? dateKey,
                   status: parsed.status,
                   workingHours: parsed.workingHours,
+                  totalDistanceKm: parsed.totalDistanceKm,
                   notes: parsed.notes,
+                  clockInLatitude: parsed.clockInLatitude,
+                  clockInLongitude: parsed.clockInLongitude,
+                  clockInAddress: parsed.clockInAddress,
+                  clockOutLatitude: parsed.clockOutLatitude ?? latitude,
+                  clockOutLongitude: parsed.clockOutLongitude ?? longitude,
+                  clockOutAddress: parsed.clockOutAddress ?? address,
                 );
           return AttendanceSubmitResult(
             status: AttendanceSubmitStatus.recorded,
@@ -474,8 +516,73 @@ class FirestoreService {
         clockedAt: currentTime,
         clockOutAt: currentTime,
         dateKey: dateKey,
+        clockOutLatitude: latitude,
+        clockOutLongitude: longitude,
+        clockOutAddress: address,
       ),
     );
+  }
+
+  /// Sends a GPS breadcrumb via `POST /api/attendance/location`.
+  Future<void> submitLocationUpdate({
+    required String employeeId,
+    required double latitude,
+    required double longitude,
+    required String address,
+    DateTime? recordedAt,
+  }) async {
+    final targetId = employeeId.trim();
+    if (targetId.isEmpty) {
+      throw Exception('Missing employee ID for location update.');
+    }
+    final cleanAddress = address.trim().isNotEmpty
+        ? address.trim()
+        : '${latitude.toStringAsFixed(5)}, ${longitude.toStringAsFixed(5)}';
+    final timestamp =
+        DateFormat('yyyy-MM-dd HH:mm:ss').format(recordedAt ?? DateTime.now());
+    final res = await _apiClient.post(
+      AppUrl.attendanceLocation,
+      {
+        'employee_id': _parseId(targetId),
+        'latitude': latitude,
+        'longitude': longitude,
+        'address': cleanAddress,
+        'recorded_at': timestamp,
+      },
+      useToken: false,
+    );
+    if (res is Map && (res['status'] == false || res['result'] == false)) {
+      throw Exception(_apiMessage(res, 'Failed to send location update.'));
+    }
+  }
+
+  /// Loads daily GPS route & total distance covered from
+  /// `GET /api/attendance/location-history/{employeeId}?date=YYYY-MM-DD`.
+  Future<DailyLocationHistory> loadDailyLocationHistory(
+    String employeeId, {
+    required String date,
+  }) async {
+    final targetId = employeeId.trim();
+    if (targetId.isEmpty) {
+      throw Exception('Missing employee ID for location history.');
+    }
+    final res = await _apiClient.get(
+      AppUrl.attendanceLocationHistory(_parseId(targetId)),
+      useToken: false,
+      queryParameters: {'date': date},
+    );
+    if (res is Map && (res['status'] == false || res['result'] == false)) {
+      throw Exception(
+        _apiMessage(res, 'Failed to load daily location history.'),
+      );
+    }
+    if (res is Map) {
+      return DailyLocationHistory.fromJson(
+        Map<String, dynamic>.from(res),
+        fallbackDate: date,
+      );
+    }
+    return DailyLocationHistory.empty(date);
   }
 
   /// Loads all attendance records for [uid] from `GET /api/attendance/history/{id}`,
@@ -493,28 +600,31 @@ class FirestoreService {
                   PreferenceManager.getFirstName().isNotEmpty
               ? PreferenceManager.getFirstName()
               : 'Staff';
-          final records = rawData
-              .whereType<Map>()
-              .map((e) {
-                final map = Map<String, dynamic>.from(e);
-                final parsed = ClockInRecord.fromJson(map);
-                if (parsed.employeeName.isNotEmpty) return parsed;
-                return ClockInRecord(
-                  uid: parsed.uid.isNotEmpty ? parsed.uid : uid,
-                  employeeId: parsed.employeeId.isNotEmpty
-                      ? parsed.employeeId
-                      : uid,
-                  employeeName: fallbackName,
-                  clockedAt: parsed.clockedAt,
-                  clockOutAt: parsed.clockOutAt,
-                  hasClockIn: parsed.hasClockIn,
-                  dateKey: parsed.dateKey,
-                  status: parsed.status,
-                  workingHours: parsed.workingHours,
-                  notes: parsed.notes,
-                );
-              })
-              .toList();
+          final records = rawData.whereType<Map>().map((e) {
+            final map = Map<String, dynamic>.from(e);
+            final parsed = ClockInRecord.fromJson(map);
+            if (parsed.employeeName.isNotEmpty) return parsed;
+            return ClockInRecord(
+              uid: parsed.uid.isNotEmpty ? parsed.uid : uid,
+              employeeId:
+                  parsed.employeeId.isNotEmpty ? parsed.employeeId : uid,
+              employeeName: fallbackName,
+              clockedAt: parsed.clockedAt,
+              clockOutAt: parsed.clockOutAt,
+              hasClockIn: parsed.hasClockIn,
+              dateKey: parsed.dateKey,
+              status: parsed.status,
+              workingHours: parsed.workingHours,
+              totalDistanceKm: parsed.totalDistanceKm,
+              notes: parsed.notes,
+              clockInLatitude: parsed.clockInLatitude,
+              clockInLongitude: parsed.clockInLongitude,
+              clockInAddress: parsed.clockInAddress,
+              clockOutLatitude: parsed.clockOutLatitude,
+              clockOutLongitude: parsed.clockOutLongitude,
+              clockOutAddress: parsed.clockOutAddress,
+            );
+          }).toList();
           records.sort((a, b) {
             final dateCmp = b.displayDate.compareTo(a.displayDate);
             return dateCmp != 0 ? dateCmp : b.clockedAt.compareTo(a.clockedAt);
@@ -529,9 +639,7 @@ class FirestoreService {
     }
 
     final all = await _storage.loadClockInsNewestFirst();
-    return all
-        .where((r) => r.uid == uid || r.employeeId == uid)
-        .toList();
+    return all.where((r) => r.uid == uid || r.employeeId == uid).toList();
   }
 
   Future<Employee?> _findLocal(String uidOrId) async {

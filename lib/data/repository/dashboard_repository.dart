@@ -1,6 +1,5 @@
 import '../../network/api_client.dart';
 import '../models/dashboard_model.dart';
-import '../models/login_model.dart';
 import '../../helpers/app_url.dart';
 
 class DashboardRepository {

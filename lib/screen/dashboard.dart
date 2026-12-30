@@ -147,6 +147,11 @@ class _DashboardState extends State<Dashboard> {
   }
 
   Future<void> _handleLogout() async {
+    if (_scaffoldKey.currentState?.isDrawerOpen == true) {
+      Navigator.of(context).pop();
+    }
+    final confirmed = await showOmJayLogoutConfirmDialog(context);
+    if (!confirmed || !mounted) return;
     await AuthService().signOut();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(

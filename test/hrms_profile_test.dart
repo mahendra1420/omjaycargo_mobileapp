@@ -6,20 +6,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:omjaycargo/data/controller/user_controller.dart';
 import 'package:omjaycargo/data/repository/user_repository.dart';
 import 'package:omjaycargo/data/shared_preference.dart';
+import 'package:omjaycargo/generated/l10n.dart';
 import 'package:omjaycargo/helpers/app_url.dart';
 import 'package:omjaycargo/helpers/screen_constant.dart';
 import 'package:omjaycargo/network/api_client.dart';
+import 'package:omjaycargo/screen/login.dart';
 import 'package:omjaycargo/staff/models/employee.dart';
 import 'package:omjaycargo/staff/models/hrms_profile.dart';
 import 'package:omjaycargo/staff/screens/employees_screen.dart';
+import 'package:omjaycargo/staff/screens/history_screen.dart';
 import 'package:omjaycargo/staff/screens/home_screen.dart';
+import 'package:omjaycargo/staff/screens/personal_expense_screen.dart';
 import 'package:omjaycargo/staff/services/auth_service.dart';
 import 'package:omjaycargo/staff/services/firestore_service.dart';
 import 'package:omjaycargo/staff/services/hrms_profile_service.dart';
 import 'package:omjaycargo/staff/services/storage_service.dart';
+import 'package:omjaycargo/staff/widgets/staff_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockDioAdapter implements HttpClientAdapter {
@@ -145,6 +151,7 @@ void main() {
   });
 
   tearDown(() {
+    Intl.defaultLocale = null;
     Get.reset();
   });
 
@@ -172,7 +179,61 @@ void main() {
       expect(profile.employee?.officePhone, '8866000042');
       expect(
         profile.user.resolvedAvatarUrl,
-        'https://hrms.luckyenterprise.co/storage/avatars/avatar_1786625086.png',
+        'https://hrms.luckyenterprise.co/storage/media/avatars/avatar_1786625086.png',
+      );
+    });
+
+    test('resolves avatar URL across relative, storage/media, and full paths', () {
+      expect(
+        const HrmsUser(
+          id: 1,
+          name: 'A',
+          email: 'a@b.com',
+          avatar: 'avatars/avatar_1790836935.jpeg',
+        ).resolvedAvatarUrl,
+        'https://hrms.luckyenterprise.co/storage/media/avatars/avatar_1790836935.jpeg',
+      );
+      expect(
+        const HrmsUser(
+          id: 1,
+          name: 'A',
+          email: 'a@b.com',
+          avatar: '/storage/media/avatars/avatar_1790836935.jpeg',
+        ).resolvedAvatarUrl,
+        'https://hrms.luckyenterprise.co/storage/media/avatars/avatar_1790836935.jpeg',
+      );
+      expect(
+        const HrmsUser(
+          id: 1,
+          name: 'A',
+          email: 'a@b.com',
+          avatar: 'storage/media/avatars/avatar_1790836935.jpeg',
+        ).resolvedAvatarUrl,
+        'https://hrms.luckyenterprise.co/storage/media/avatars/avatar_1790836935.jpeg',
+      );
+      expect(
+        const HrmsUser(
+          id: 1,
+          name: 'A',
+          email: 'a@b.com',
+          avatar: 'https://cdn.example.com/u/1.jpg',
+        ).resolvedAvatarUrl,
+        'https://cdn.example.com/u/1.jpg',
+      );
+      expect(
+        const HrmsUser(
+          id: 1,
+          name: 'A',
+          email: 'a@b.com',
+          avatar: 'avatars/ignored.png',
+          avatarUrl: 'https://hrms.luckyenterprise.co/storage/media/avatars/override.jpeg',
+        ).resolvedAvatarUrl,
+        'https://hrms.luckyenterprise.co/storage/media/avatars/override.jpeg',
+      );
+      expect(
+        const HrmsUser(id: 1, name: 'A', email: 'a@b.com', avatar: 'null')
+            .resolvedAvatarUrl,
+        isNull,
       );
     });
 
@@ -615,6 +676,10 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('My Profile & Face Data'), findsOneWidget);
+      expect(find.text('Staff Identity & Biometrics'), findsOneWidget);
+      expect(find.text('Face Embeddings'), findsOneWidget);
+      expect(find.text('No embeddings stored'), findsOneWidget);
       expect(find.text('Basic Information'), findsOneWidget);
       expect(find.text('Employment Details'), findsOneWidget);
       expect(find.text('EMP000137'), findsWidgets);
@@ -622,6 +687,12 @@ void main() {
       expect(find.text('LUCKY ENTERPRISE'), findsOneWidget);
       expect(find.text('Admin'), findsOneWidget);
       expect(find.text('ACTIVE'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Attendance'), findsOneWidget);
+      expect(find.text('Expenses'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
 
       await tester.scrollUntilVisible(
         find.text('Office & Location'),
@@ -639,6 +710,84 @@ void main() {
       );
       expect(find.text('Enroll'), findsOneWidget);
       expect(find.text('Delete My Account & Face Data'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'EmployeesScreen renders Stitch layout cleanly at 360x640',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final profile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(_sampleProfilePayload()['data'] as Map),
+      );
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {},
+        registeredAt: DateTime(2026, 12, 18),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EmployeesScreen(
+            initialEmployee: employee,
+            initialProfile: profile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('My Profile & Face Data'), findsOneWidget);
+      expect(find.text('Face Embeddings'), findsOneWidget);
+      expect(find.text('Basic Information'), findsOneWidget);
+
+      expect(
+        tester.getCenter(find.text('My Profile & Face Data')).dx,
+        closeTo(180.0, 1.0),
+      );
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+      final menuBeforeY = tester.getTopLeft(find.byTooltip('Menu')).dy;
+      final headerBeforeY =
+          tester.getTopLeft(find.text('My Profile & Face Data')).dy;
+      final sectionBeforeY =
+          tester.getTopLeft(find.text('Face Embeddings')).dy;
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -80),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(find.byTooltip('Menu')).dy, menuBeforeY);
+      expect(
+        tester.getTopLeft(find.text('My Profile & Face Data')).dy,
+        headerBeforeY,
+      );
+      expect(
+        tester.getTopLeft(find.text('Face Embeddings')).dy,
+        lessThan(sectionBeforeY),
+      );
+
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('EmployeesScreen hides Update and Delete when embeddings exist',
@@ -685,6 +834,497 @@ void main() {
       expect(find.text('Update'), findsNothing);
       expect(find.text('Enroll'), findsNothing);
       expect(find.text('Delete My Account & Face Data'), findsNothing);
+    });
+
+    testWidgets(
+        'HomeScreen displays Staff Type badge in header and Staff Type row in drawer',
+        (tester) async {
+      final fieldPayload = _sampleProfilePayload();
+      ((fieldPayload['data'] as Map)['employment_details'] as Map)['staff_type'] =
+          'field';
+
+      final fieldProfile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(fieldPayload['data'] as Map),
+      );
+      expect(fieldProfile.formattedStaffType, 'Field Staff');
+
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {
+          'front': [0.1, 0.2],
+        },
+        registeredAt: DateTime(2026, 12, 18),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            key: const ValueKey('field'),
+            initialEmployee: employee,
+            initialHrmsProfile: fieldProfile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final subtitleRect =
+          tester.getRect(find.text('EMP000137  •  LUCKY ENTERPRISE  •  Admin'));
+      final badgeRect = tester.getRect(find.text('Field Staff'));
+      expect(badgeRect.top, greaterThan(subtitleRect.bottom));
+
+      tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+      await tester.pumpAndSettle();
+
+      expect(find.text('Staff Type'), findsOneWidget);
+      expect(find.text('Field Staff'), findsNWidgets(2));
+
+      final backofficePayload = _sampleProfilePayload();
+      ((backofficePayload['data'] as Map)['employment_details']
+          as Map)['staff_type'] = 'backoffice';
+      final backofficeProfile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(backofficePayload['data'] as Map),
+      );
+      expect(backofficeProfile.formattedStaffType, 'Backoffice Staff');
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            key: const ValueKey('backoffice'),
+            initialEmployee: employee,
+            initialHrmsProfile: backofficeProfile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Backoffice Staff'), findsNWidgets(2));
+    });
+
+    testWidgets(
+        'HomeScreen supports full-screen scrolling without overflow at 360x640',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final fieldPayload = _sampleProfilePayload();
+      ((fieldPayload['data'] as Map)['employment_details'] as Map)['staff_type'] =
+          'field';
+      final fieldProfile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(fieldPayload['data'] as Map),
+      );
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {
+          'front': [0.1, 0.2],
+        },
+        registeredAt: DateTime(2026, 12, 18),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            initialEmployee: employee,
+            initialHrmsProfile: fieldProfile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getCenter(find.text('Staff Portal')).dx,
+        closeTo(180.0, 1.0),
+      );
+      final titleBeforeY = tester.getTopLeft(find.text('Staff Portal')).dy;
+      final menuBeforeY = tester.getTopLeft(find.byTooltip('Menu')).dy;
+      final logoutBeforeY = tester.getTopLeft(find.byTooltip('Sign Out')).dy;
+      final heroBeforeY = tester.getTopLeft(find.text('Shift Duration')).dy;
+      final listBeforeY = tester.getTopLeft(find.text('TIME & LEAVE')).dy;
+      final navAttendanceFinder = find.descendant(
+        of: find.byType(OmJayStitchBottomNav),
+        matching: find.text('Attendance'),
+      );
+      final navBeforeY = tester.getTopLeft(navAttendanceFinder).dy;
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -100),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(find.text('Staff Portal')).dy, titleBeforeY);
+      expect(tester.getTopLeft(find.byTooltip('Menu')).dy, menuBeforeY);
+      expect(tester.getTopLeft(find.byTooltip('Sign Out')).dy, logoutBeforeY);
+      expect(
+        tester.getTopLeft(find.text('Shift Duration')).dy,
+        lessThan(heroBeforeY),
+      );
+      expect(
+        tester.getTopLeft(find.text('TIME & LEAVE')).dy,
+        lessThan(listBeforeY),
+      );
+      expect(tester.getTopLeft(navAttendanceFinder).dy, navBeforeY);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'OmJayStitchBottomNav displays Home, Attendance, Expenses, Profile and invokes callbacks',
+        (tester) async {
+      final tapped = <String>[];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            bottomNavigationBar: OmJayStitchBottomNav(
+              activeTab: OmJayStaffNavTab.home,
+              onHomeTap: () => tapped.add('home'),
+              onAttendanceTap: () => tapped.add('attendance'),
+              onExpensesTap: () => tapped.add('expenses'),
+              onProfileTap: () => tapped.add('profile'),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Home'));
+      await tester.tap(find.text('Attendance'));
+      await tester.tap(find.text('Expenses'));
+      await tester.tap(find.text('Profile'));
+      await tester.pumpAndSettle();
+
+      expect(tapped, ['home', 'attendance', 'expenses', 'profile']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'HomeScreen switches between Home, Attendance, Expenses, and Profile keeping the exact same bottom nav mounted',
+        (tester) async {
+      final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        return _jsonResponse({'status': true, 'data': []});
+      });
+      final apiClient = ApiClient(dio: dio);
+
+      final payload = _sampleProfilePayload();
+      final profile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(payload['data'] as Map),
+      );
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {
+          'front': [0.1, 0.2],
+        },
+        registeredAt: DateTime(2026, 12, 18),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            initialEmployee: employee,
+            initialHrmsProfile: profile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            firestoreService: FirestoreService(
+              apiClient: apiClient,
+              storage: StorageService(),
+            ),
+            profileService: HrmsProfileService(apiClient: apiClient),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final initialNavElement = tester.element(find.byType(OmJayStitchBottomNav));
+      final navFinder = find.byType(OmJayStitchBottomNav);
+      expect(find.byKey(const ValueKey('nav_item_home_active')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('nav_item_attendance_inactive')),
+        findsOneWidget,
+      );
+
+      // Tap Attendance tab
+      await tester.tap(
+        find.descendant(of: navFinder, matching: find.text('Attendance')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(HistoryScreen), findsOneWidget);
+      expect(find.text('Attendance History'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('nav_item_attendance_active')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('nav_item_home_inactive')),
+        findsOneWidget,
+      );
+      expect(
+        identical(tester.element(navFinder), initialNavElement),
+        isTrue,
+      );
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).closeDrawer();
+      await tester.pumpAndSettle();
+
+      // Tap Expenses tab
+      await tester.tap(
+        find.descendant(of: navFinder, matching: find.text('Expenses')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(PersonalExpenseScreen), findsOneWidget);
+      expect(find.text('Personal Expenses'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('nav_item_expenses_active')),
+        findsOneWidget,
+      );
+      expect(
+        identical(tester.element(navFinder), initialNavElement),
+        isTrue,
+      );
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).closeDrawer();
+      await tester.pumpAndSettle();
+
+      // Tap Profile tab
+      await tester.tap(
+        find.descendant(of: navFinder, matching: find.text('Profile')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byType(EmployeesScreen), findsOneWidget);
+      expect(find.text('My Profile & Face Data'), findsWidgets);
+      expect(
+        find.byKey(const ValueKey('nav_item_profile_active')),
+        findsOneWidget,
+      );
+      expect(
+        identical(tester.element(navFinder), initialNavElement),
+        isTrue,
+      );
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      tester.state<ScaffoldState>(find.byType(Scaffold)).closeDrawer();
+      await tester.pumpAndSettle();
+
+      // Tap Home tab
+      await tester.tap(
+        find.descendant(of: navFinder, matching: find.text('Home')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Staff Portal'), findsOneWidget);
+      expect(find.byKey(const ValueKey('nav_item_home_active')), findsOneWidget);
+      expect(
+        identical(tester.element(navFinder), initialNavElement),
+        isTrue,
+      );
+      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'Staff HomeScreen Sign Out and Drawer Log Out show Yes/No confirmation dialog',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final profile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(_sampleProfilePayload()['data'] as Map),
+      );
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {},
+        registeredAt: DateTime(2026, 12, 18),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [S.delegate],
+          supportedLocales: S.delegate.supportedLocales,
+          home: HomeScreen(
+            initialEmployee: employee,
+            initialHrmsProfile: profile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // 1. Tap top-right Sign Out -> cancel with No
+      await tester.tap(find.byTooltip('Sign Out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Logout'), findsOneWidget);
+      expect(find.text('Are you sure you want to log out?'), findsOneWidget);
+      expect(find.text('No'), findsOneWidget);
+      expect(find.text('Yes'), findsOneWidget);
+
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+      expect(find.text('Staff Portal'), findsOneWidget);
+      expect(find.byType(LoginScreen), findsNothing);
+
+      // 2. Open Drawer -> tap Log Out -> confirm with Yes
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Log Out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Log Out'));
+      await tester.pumpAndSettle();
+      expect(find.text('Confirm Logout'), findsOneWidget);
+
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      expect(find.byType(LoginScreen), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'EmployeesScreen and HomeScreen drawer display profile avatar from /storage/media/',
+        (tester) async {
+      final payload = _sampleProfilePayload();
+      ((payload['data'] as Map)['user'] as Map)['avatar'] =
+          'avatars/avatar_1790836935.jpeg';
+      final profile = HrmsProfile.fromJson(
+        Map<String, dynamic>.from(payload['data'] as Map),
+      );
+      final employee = Employee(
+        uid: '107',
+        id: '107',
+        name: 'Test',
+        email: 'test211@gmail.com',
+        embeddings: const {},
+        registeredAt: DateTime(2026, 12, 18),
+      );
+      const expectedUrl =
+          'https://hrms.luckyenterprise.co/storage/media/avatars/avatar_1790836935.jpeg';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: EmployeesScreen(
+            initialEmployee: employee,
+            initialProfile: profile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final profileAvatarImgs = tester
+          .widgetList<Image>(find.byType(Image))
+          .map((w) => w.image)
+          .whereType<NetworkImage>()
+          .map((img) => img.url)
+          .toList();
+      expect(profileAvatarImgs, contains(expectedUrl));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: HomeScreen(
+            initialEmployee: employee,
+            initialHrmsProfile: profile,
+            authService: AuthService(
+              userOverride: const StaffUser(
+                uid: '107',
+                displayName: 'Test',
+                email: 'test211@gmail.com',
+              ),
+            ),
+            debugToolsOverride: false,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+
+      final drawerAvatarImgs = tester
+          .widgetList<Image>(
+            find.descendant(
+              of: find.byType(Drawer),
+              matching: find.byType(Image),
+            ),
+          )
+          .map((w) => w.image)
+          .whereType<NetworkImage>()
+          .map((img) => img.url)
+          .toList();
+      expect(drawerAvatarImgs, contains(expectedUrl));
+      expect(tester.takeException(), isNull);
     });
   });
 }

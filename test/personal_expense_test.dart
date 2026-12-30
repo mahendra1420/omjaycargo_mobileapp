@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
@@ -16,6 +17,7 @@ import 'package:omjaycargo/staff/screens/home_screen.dart';
 import 'package:omjaycargo/staff/screens/personal_expense_screen.dart';
 import 'package:omjaycargo/staff/services/auth_service.dart';
 import 'package:omjaycargo/staff/services/hrms_expense_service.dart';
+import 'package:omjaycargo/staff/widgets/staff_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MockDioAdapter implements HttpClientAdapter {
@@ -459,9 +461,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Expense recorded!'), findsOneWidget);
+      expect(find.text('Personal Expenses'), findsOneWidget);
+      expect(find.text('Claim & Reimbursement'), findsOneWidget);
+      expect(find.text('Add Expense'), findsOneWidget);
+      expect(find.text('Expense History'), findsOneWidget);
+      expect(find.text('Pending Approval'), findsOneWidget);
+      expect(find.text('1 Claim'), findsOneWidget);
       expect(find.text('Diesel'), findsOneWidget);
       expect(find.text('₹640'), findsWidgets);
       expect(find.text('View Bill Image'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Attendance'), findsOneWidget);
+      expect(find.text('Expenses'), findsOneWidget);
+      expect(find.text('Profile'), findsOneWidget);
+      expect(find.byIcon(Icons.arrow_back), findsNothing);
+      expect(find.byIcon(Icons.refresh), findsNothing);
 
       final postCall = capturedCalls.firstWhere((c) => c.method == 'POST');
       expect(postCall.data, isA<FormData>());
@@ -472,6 +486,192 @@ void main() {
       final pendingGet = capturedCalls.last;
       expect(pendingGet.method, 'GET');
       expect(pendingGet.queryParameters['status'], 'pending');
+    });
+
+    testWidgets(
+        'PersonalExpenseScreen renders Stitch history panel cleanly at 360x640',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final expenses = [
+        PersonalExpense(
+          id: 1,
+          employeeId: '107',
+          amount: 2150,
+          expenseFor: 'Fuel & Highway Toll',
+          expenseDate: '2026-12-24',
+          notes: 'Mumbai-Pune Route',
+          billImage: 'personal_expenses/toll.png',
+          status: 'pending',
+        ),
+        PersonalExpense(
+          id: 2,
+          employeeId: '107',
+          amount: 1270,
+          expenseFor: 'Client Dispatch Lunch',
+          expenseDate: '2026-12-21',
+          notes: 'Andheri Hub',
+          remarks: 'Settled in Dec Payroll',
+          status: 'approved',
+        ),
+      ];
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PersonalExpenseScreen(
+            employeeId: '107',
+            email: 'test211@gmail.com',
+            initialExpenses: expenses,
+            initialTabIndex: 1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Personal Expenses'), findsOneWidget);
+      expect(find.text('Claim & Reimbursement'), findsOneWidget);
+      expect(find.text('Pending Approval'), findsOneWidget);
+      expect(find.text('₹2150'), findsWidgets);
+      expect(find.text('2 Claims'), findsOneWidget);
+      expect(find.text('Fuel & Highway Toll'), findsOneWidget);
+      expect(find.text('PENDING'), findsOneWidget);
+      expect(find.text('Client Dispatch Lunch'), findsOneWidget);
+      expect(find.text('APPROVED'), findsOneWidget);
+      expect(find.text('View Bill Image'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Add Expense'));
+      await tester.pumpAndSettle();
+      expect(find.text('Expense For *'), findsWidgets);
+      expect(find.text('Camera'), findsOneWidget);
+      expect(find.text('Gallery'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'PersonalExpenseScreen keeps header and filter bar fixed while only list scrolls',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final expenses = List.generate(
+        5,
+        (i) => PersonalExpense(
+          id: i + 1,
+          employeeId: '107',
+          amount: 500 + (i * 100),
+          expenseFor: 'Expense Item ${i + 1}',
+          expenseDate: '2026-12-${(24 - i).toString().padLeft(2, '0')}',
+          notes: 'Route ${i + 1}',
+          status: 'pending',
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PersonalExpenseScreen(
+            employeeId: '107',
+            email: 'test211@gmail.com',
+            initialExpenses: expenses,
+            initialTabIndex: 1,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        tester.getCenter(find.text('Personal Expenses')).dx,
+        closeTo(180.0, 1.0),
+      );
+      expect(find.byTooltip('Menu'), findsOneWidget);
+      expect(find.byIcon(Icons.menu), findsOneWidget);
+      final menuBeforeY = tester.getTopLeft(find.byTooltip('Menu')).dy;
+      final headerBeforeY =
+          tester.getTopLeft(find.text('Personal Expenses')).dy;
+      final kpiBeforeY = tester.getTopLeft(find.text('Pending Approval')).dy;
+      final secondItemBeforeY =
+          tester.getTopLeft(find.text('Expense Item 2')).dy;
+
+      await tester.drag(find.byType(ListView), const Offset(0, -80));
+      await tester.pumpAndSettle();
+
+      expect(tester.getTopLeft(find.byTooltip('Menu')).dy, menuBeforeY);
+      expect(
+        tester.getTopLeft(find.text('Personal Expenses')).dy,
+        headerBeforeY,
+      );
+      expect(
+        tester.getTopLeft(find.text('Pending Approval')).dy,
+        lessThan(kpiBeforeY),
+      );
+      expect(
+        tester.getTopLeft(find.text('Expense Item 2')).dy,
+        lessThan(secondItemBeforeY),
+      );
+
+      await tester.tap(find.byTooltip('Menu'));
+      await tester.pumpAndSettle();
+      expect(find.byType(Drawer), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets(
+        'PersonalExpenseScreen centers loading indicator inside history list viewport',
+        (tester) async {
+      tester.view.physicalSize = const Size(360, 640);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(() {
+        tester.view.resetPhysicalSize();
+        tester.view.resetDevicePixelRatio();
+      });
+
+      final completer = Completer<void>();
+      final dio = Dio(BaseOptions(baseUrl: AppUrl.baseURL));
+      dio.httpClientAdapter = _MockDioAdapter((options) async {
+        await completer.future;
+        return _jsonResponse({'status': true, 'data': []});
+      });
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PersonalExpenseScreen(
+            employeeId: '107',
+            email: 'test211@gmail.com',
+            initialTabIndex: 1,
+            expenseService: HrmsExpenseService(apiClient: ApiClient(dio: dio)),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(find.byType(OmJayStitchCenteredPane), findsOneWidget);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+      final spinnerCenter =
+          tester.getCenter(find.byType(CircularProgressIndicator));
+      final loaderCenterRect = tester.getRect(
+        find
+            .ancestor(
+              of: find.byType(CircularProgressIndicator),
+              matching: find.byType(Center),
+            )
+            .first,
+      );
+      expect(spinnerCenter.dx, closeTo(180.0, 1.0));
+      expect(spinnerCenter.dy, closeTo(loaderCenterRect.center.dy, 1.0));
+      expect(loaderCenterRect.height, greaterThan(220.0));
+
+      completer.complete();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('HomeScreen displays Personal Expenses tile', (tester) async {

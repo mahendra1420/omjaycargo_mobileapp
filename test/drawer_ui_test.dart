@@ -230,28 +230,42 @@ void main() {
     await tester.pumpAndSettle();
 
     final drawer = find.byType(Drawer);
-    expect(find.descendant(of: drawer, matching: find.byType(OmJayDrawerLogo)), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.byType(OmJayDrawerInfoRow)), findsNWidgets(6));
-    expect(find.descendant(of: drawer, matching: find.byType(OmJayDrawerMenuButton)), findsNWidgets(5));
-    expect(find.descendant(of: drawer, matching: find.byType(OmJayDrawerFooter)), findsOneWidget);
+    expect(drawer, findsOneWidget);
+    expect(
+      find.descendant(of: drawer, matching: find.byTooltip('Close menu')),
+      findsOneWidget,
+    );
 
-    expect(find.descendant(of: drawer, matching: find.text('Name :')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Staff ID :')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('EMP000137')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Branch :')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Name')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Staff ID')), findsOneWidget);
+    expect(
+      find.descendant(of: drawer, matching: find.text('EMP000137')),
+      findsNWidgets(2),
+    );
+    expect(find.descendant(of: drawer, matching: find.text('Branch')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('LUCKY ENTERPRISE')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Department :')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Department')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('Admin')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Phone :')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Phone')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('9876543210')), findsOneWidget);
-    expect(find.descendant(of: drawer, matching: find.text('Email :')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Email')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('test211@gmail.com')), findsOneWidget);
 
     expect(find.descendant(of: drawer, matching: find.text('Attendance History')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('Leave & Leave History')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('Personal Expenses')), findsOneWidget);
+    expect(find.descendant(of: drawer, matching: find.text('Payslips')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('My Profile & Face Data')), findsOneWidget);
     expect(find.descendant(of: drawer, matching: find.text('Log Out')), findsOneWidget);
+    expect(
+      find.descendant(of: drawer, matching: find.byIcon(Icons.chevron_right)),
+      findsNWidgets(6),
+    );
+    await tester.tap(
+      find.descendant(of: drawer, matching: find.byTooltip('Close menu')),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(Drawer), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -389,10 +403,28 @@ void main() {
       'https://play.google.com/store/apps/details?id=com.omjaycargo.android',
     );
 
-    // Tap Log Out
+    // Tap Log Out -> cancel with No first
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
     await tester.tap(find.text('Log Out'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm Logout'), findsOneWidget);
+    expect(find.text('Are you sure you want to log out?'), findsOneWidget);
+    expect(find.text('No'), findsOneWidget);
+    expect(find.text('Yes'), findsOneWidget);
+
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dashboard), findsOneWidget);
+    expect(find.byType(LoginScreen), findsNothing);
+
+    // Tap Log Out -> confirm with Yes
+    tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Log Out'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
 
     expect(find.byType(LoginScreen), findsOneWidget);

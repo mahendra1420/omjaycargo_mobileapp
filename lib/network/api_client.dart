@@ -6,6 +6,8 @@ import 'api_exception.dart';
 class ApiClient {
   final Dio _dio;
 
+  Dio get rawDio => _dio;
+
   ApiClient({Dio? dio})
       : _dio = dio ??
             Dio(

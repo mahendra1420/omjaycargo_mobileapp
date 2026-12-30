@@ -7,6 +7,8 @@ import '../models/hrms_profile.dart';
 class HrmsProfileService {
   final ApiClient _apiClient;
 
+  ApiClient get apiClient => _apiClient;
+
   HrmsProfileService({ApiClient? apiClient})
       : _apiClient = apiClient ?? ApiClient();
 

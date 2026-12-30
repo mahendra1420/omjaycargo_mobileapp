@@ -33,6 +33,9 @@ class AppUrl{
 
   static String attendanceClockIn = "$hrmsBaseURL/attendance/clock-in";
   static String attendanceClockOut = "$hrmsBaseURL/attendance/clock-out";
+  static String attendanceLocation = "$hrmsBaseURL/attendance/location";
+  static String attendanceLocationHistory(dynamic employeeId) =>
+      "$hrmsBaseURL/attendance/location-history/$employeeId";
   static String attendanceHistory(dynamic employeeId) =>
       "$hrmsBaseURL/attendance/history/$employeeId";
 
@@ -45,7 +48,16 @@ class AppUrl{
   static String personalExpensesByEmployee(dynamic employeeId) =>
       "$hrmsBaseURL/personal-expenses/$employeeId";
 
+  static String payrollPayslips(dynamic employeeId) =>
+      "$hrmsBaseURL/payroll/payslips/$employeeId";
+  static String payrollPayslipDetail(dynamic payslipId) =>
+      "$hrmsBaseURL/payroll/payslips/$payslipId/detail";
+  static String payrollPayslipPdf(dynamic payslipId) =>
+      "$hrmsBaseURL/payroll/payslips/$payslipId/pdf";
+
   static String hrmsProfile = "$hrmsBaseURL/profile";
+
+  static String awards = "$hrmsBaseURL/awards";
 
   static String appSetting = "$hrmsBaseURL/customer/app_setting";
 }

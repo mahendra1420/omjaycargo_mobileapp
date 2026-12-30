@@ -140,6 +140,14 @@ class Constant{
 
   static const double masterAPICallTime = 24;
   static const double profileAPICallTime = 6;
+
+
+  static const String googleMapKey =
+      "AIzaSyAPoZQidQ_CSx-ybduPorzGa6jk7XeoE80";
+
+  final String mapKey = googleMapKey;
+
+
 //
 // const MIN_LENGTH_NAME = 2;
 // const MAX_LENGTH_NAME = 32;

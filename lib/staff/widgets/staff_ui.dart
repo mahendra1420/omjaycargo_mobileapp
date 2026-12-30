@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 
@@ -361,4 +362,587 @@ ButtonStyle omJayPrimaryButtonStyle({Color color = AppColors.primary}) {
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     textStyle: const TextStyle(fontSize: 15.5, fontWeight: FontWeight.bold),
   );
+}
+
+/// Fixed dark-header + scrollable middle-pane layout for Stitch staff screens
+/// so only the list or detail cards scroll while the header and bottom nav stay
+/// anchored.
+class OmJayStitchFixedBody extends StatelessWidget {
+  final Widget header;
+  final Widget? pinnedSectionHeader;
+  final Widget child;
+
+  const OmJayStitchFixedBody({
+    super.key,
+    required this.header,
+    this.pinnedSectionHeader,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (pinnedSectionHeader != null) pinnedSectionHeader!,
+          Expanded(child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pull-to-refresh scrollable pane for Stitch forms, profile sections, and
+/// non-list states inside an [Expanded] viewport.
+class OmJayStitchScrollPane extends StatelessWidget {
+  final ScrollController? controller;
+  final Future<void> Function() onRefresh;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  const OmJayStitchScrollPane({
+    super.key,
+    this.controller,
+    required this.onRefresh,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh,
+      child: SingleChildScrollView(
+        controller: controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: padding,
+        child: child,
+      ),
+    );
+  }
+}
+
+/// Pull-to-refresh scrollable state container that centers [child] within the
+/// remaining viewport space beneath an optional [topHeader] (such as a curved
+/// hero card or filter controls), ideal for loaders, empty states, and errors.
+class OmJayStitchCenteredPane extends StatelessWidget {
+  final ScrollController? controller;
+  final Future<void> Function() onRefresh;
+  final Widget? topHeader;
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  const OmJayStitchCenteredPane({
+    super.key,
+    this.controller,
+    required this.onRefresh,
+    this.topHeader,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh,
+      child: CustomScrollView(
+        controller: controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        slivers: [
+          if (topHeader != null) SliverToBoxAdapter(child: topHeader),
+          SliverFillRemaining(
+            hasScrollBody: false,
+            child: Padding(
+              padding: padding,
+              child: Center(child: child),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pinned section header row above a scrollable Stitch list (e.g.
+/// "RECENT LOGS" / "3 records").
+class OmJayStitchSectionBar extends StatelessWidget {
+  final String title;
+  final String countLabel;
+  final EdgeInsetsGeometry padding;
+
+  const OmJayStitchSectionBar({
+    super.key,
+    required this.title,
+    required this.countLabel,
+    this.padding = const EdgeInsets.fromLTRB(20, 14, 20, 8),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: padding,
+      child: Row(
+        children: [
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    color: AppColors.black,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 0.2,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            countLabel,
+            style: const TextStyle(
+              color: AppColors.secoundPrimary,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              fontFeatures: [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Pull-to-refresh [ListView.separated] pane inside an [Expanded] viewport so
+/// only list cards scroll beneath a fixed header.
+class OmJayStitchListPane extends StatelessWidget {
+  final ScrollController? controller;
+  final Future<void> Function() onRefresh;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+  final EdgeInsetsGeometry padding;
+  final double separatorHeight;
+
+  const OmJayStitchListPane({
+    super.key,
+    this.controller,
+    required this.onRefresh,
+    required this.itemCount,
+    required this.itemBuilder,
+    this.padding = const EdgeInsets.fromLTRB(16, 4, 16, 24),
+    this.separatorHeight = 12,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      color: AppColors.primary,
+      onRefresh: onRefresh,
+      child: ListView.separated(
+        controller: controller,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: padding,
+        itemCount: itemCount,
+        separatorBuilder: (_, __) => SizedBox(height: separatorHeight),
+        itemBuilder: itemBuilder,
+      ),
+    );
+  }
+}
+
+/// Active destination identifier for [OmJayStitchBottomNav].
+enum OmJayStaffNavTab { home, attendance, expenses, profile, none }
+
+/// Smoothly scrolls [controller] back to the top when already attached.
+void omJayScrollToTop(ScrollController controller) {
+  if (!controller.hasClients) return;
+  controller.animateTo(
+    0,
+    duration: const Duration(milliseconds: 250),
+    curve: Curves.easeOut,
+  );
+}
+
+/// Instant transition route so bottom-navigation switches between standalone
+/// screens never blink or slide the bottom bar.
+Route<T> omJayNoTransitionRoute<T>(WidgetBuilder builder) {
+  return PageRouteBuilder<T>(
+    pageBuilder: (context, _, __) => builder(context),
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+  );
+}
+
+/// Shared Stitch bottom navigation bar across all staff screens with the fixed
+/// 4 destinations: Home, Attendance, Expenses, and Profile.
+class OmJayStitchBottomNav extends StatelessWidget {
+  static const Color _darkSheet = Color(0xFF1A222D);
+  static const Color _inactiveColor = Color(0xFF8E9BAE);
+  static const Color _outlineVariant = Color(0xFFD9DDE2);
+
+  final OmJayStaffNavTab activeTab;
+  final VoidCallback onHomeTap;
+  final VoidCallback onAttendanceTap;
+  final VoidCallback onExpensesTap;
+  final VoidCallback onProfileTap;
+
+  const OmJayStitchBottomNav({
+    super.key,
+    required this.activeTab,
+    required this.onHomeTap,
+    required this.onAttendanceTap,
+    required this.onExpensesTap,
+    required this.onProfileTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final items = <({
+      OmJayStaffNavTab tab,
+      IconData icon,
+      IconData activeIcon,
+      String label,
+      VoidCallback onTap,
+    })>[
+      (
+        tab: OmJayStaffNavTab.home,
+        icon: Icons.home_outlined,
+        activeIcon: Icons.home_rounded,
+        label: 'Home',
+        onTap: onHomeTap,
+      ),
+      (
+        tab: OmJayStaffNavTab.attendance,
+        icon: Icons.schedule,
+        activeIcon: Icons.schedule,
+        label: 'Attendance',
+        onTap: onAttendanceTap,
+      ),
+      (
+        tab: OmJayStaffNavTab.expenses,
+        icon: Icons.receipt_long_outlined,
+        activeIcon: Icons.receipt_long,
+        label: 'Expenses',
+        onTap: onExpensesTap,
+      ),
+      (
+        tab: OmJayStaffNavTab.profile,
+        icon: Icons.person_outline,
+        activeIcon: Icons.person,
+        label: 'Profile',
+        onTap: onProfileTap,
+      ),
+    ];
+
+    return Material(
+      color: _darkSheet,
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            top: BorderSide(color: _outlineVariant, width: 0.6),
+          ),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              children: items.map((item) {
+                final active = activeTab == item.tab;
+                final color = active ? AppColors.white : _inactiveColor;
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Material(
+                      color: active
+                          ? AppColors.secoundPrimary
+                          : Colors.transparent,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        side: active
+                            ? BorderSide(
+                                color: AppColors.white.withValues(alpha: 0.20),
+                              )
+                            : BorderSide.none,
+                      ),
+                      child: InkWell(
+                        key: ValueKey(
+                          'nav_item_${item.tab.name}_${active ? "active" : "inactive"}',
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: item.onTap,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 6,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                active ? item.activeIcon : item.icon,
+                                size: 21,
+                                color: color,
+                              ),
+                              const SizedBox(height: 2),
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  item.label,
+                                  maxLines: 1,
+                                  style: TextStyle(
+                                    color: color,
+                                    fontSize: 11.5,
+                                    fontWeight: active
+                                        ? FontWeight.bold
+                                        : FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Fixed dark Stitch top AppBar with an always-centered title/subtitle and
+/// symmetric optional leading/trailing actions.
+class OmJayStitchAppBar extends StatelessWidget {
+  static const Color _darkSheet = Color(0xFF1A222D);
+  static const Color _navyTint = Color(0xFFE9F1FF);
+
+  final String title;
+  final String subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTitleTap;
+
+  const OmJayStitchAppBar({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTitleTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget? resolvedLeading =
+        leading ?? (trailing != null ? const SizedBox(width: 36) : null);
+    final Widget? resolvedTrailing =
+        trailing ?? (leading != null ? const SizedBox(width: 36) : null);
+
+    return Container(
+      color: _darkSheet,
+      padding: EdgeInsets.fromLTRB(
+        16,
+        MediaQuery.paddingOf(context).top + 12,
+        16,
+        12,
+      ),
+      child: Row(
+        children: [
+          if (resolvedLeading != null) ...[
+            resolvedLeading,
+            const SizedBox(width: 8),
+          ],
+          Expanded(
+            child: GestureDetector(
+              onTap: onTitleTap,
+              behavior: HitTestBehavior.opaque,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.white,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      height: 1.15,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: _navyTint,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (resolvedTrailing != null) ...[
+            const SizedBox(width: 8),
+            resolvedTrailing,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Translucent circular icon button placed inside [OmJayStitchAppBar].
+class OmJayStitchHeaderCircleButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+
+  const OmJayStitchHeaderCircleButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: tooltip,
+      child: Material(
+        color: AppColors.white.withValues(alpha: 0.15),
+        shape: const CircleBorder(),
+        child: InkWell(
+          customBorder: const CircleBorder(),
+          onTap: onTap,
+          child: SizedBox(
+            width: 36,
+            height: 36,
+            child: Icon(
+              icon,
+              color: AppColors.white,
+              size: 19,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Circular drawer Menu button for [OmJayStitchAppBar].
+///
+/// Calls [onTap] when provided, or opens the nearest enclosing [Scaffold]
+/// drawer via `Scaffold.maybeOf(context)?.openDrawer()`.
+class OmJayStitchMenuButton extends StatelessWidget {
+  final VoidCallback? onTap;
+
+  const OmJayStitchMenuButton({super.key, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return OmJayStitchHeaderCircleButton(
+      icon: Icons.menu,
+      tooltip: 'Menu',
+      onTap: onTap ?? () => Scaffold.maybeOf(context)?.openDrawer(),
+    );
+  }
+}
+
+/// Curved dark Stitch hero container that scrolls beneath [OmJayStitchAppBar].
+class OmJayStitchHeroBand extends StatelessWidget {
+  static const Color _darkSheet = Color(0xFF1A222D);
+
+  final Widget? child;
+  final EdgeInsetsGeometry padding;
+
+  const OmJayStitchHeroBand({
+    super.key,
+    this.child,
+    this.padding = const EdgeInsets.fromLTRB(16, 6, 16, 22),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: _darkSheet,
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(30)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      padding: padding,
+      child: child ?? const SizedBox.shrink(),
+    );
+  }
+}
+
+/// Circular staff avatar showing [avatarUrl] when available and falling back
+/// to [Icons.person].
+class OmJayUserAvatar extends StatelessWidget {
+  final String? avatarUrl;
+  final double radius;
+  final Color backgroundColor;
+  final Color iconColor;
+
+  const OmJayUserAvatar({
+    super.key,
+    this.avatarUrl,
+    this.radius = 24,
+    this.backgroundColor = AppColors.secoundPrimary,
+    this.iconColor = AppColors.white,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = radius * 2;
+    final cleanUrl = avatarUrl?.trim();
+    final fallback = Icon(
+      Icons.person,
+      size: radius,
+      color: iconColor,
+    );
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: backgroundColor,
+      child: (cleanUrl != null && cleanUrl.isNotEmpty)
+          ? ClipOval(
+              child: Image.network(
+                cleanUrl,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => fallback,
+              ),
+            )
+          : fallback,
+    );
+  }
 }

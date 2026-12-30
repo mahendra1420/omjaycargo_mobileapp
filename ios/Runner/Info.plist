@@ -49,5 +49,17 @@
 	<string>Camera access is required for staff face verification and clock-in.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Photo library access is required to attach expense bill images.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Location access is required to record your check-in and check-out location.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Background location access is required during your duty shift to record GPS updates every 200 meters or 30 minutes.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Background location access is required during your duty shift to record GPS updates every 200 meters or 30 minutes.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+	</array>
+	<key>GOOGLE_MAPS_API_KEY</key>
+	<string>AIzaSyAPoZQidQ_CSx-ybduPorzGa6jk7XeoE80</string>
 </dict>
 </plist>

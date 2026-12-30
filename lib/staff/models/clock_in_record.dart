@@ -1,5 +1,14 @@
 import 'dart:convert';
 
+import 'package:intl/intl.dart';
+
+double? _toDouble(dynamic value) {
+  if (value == null) return null;
+  if (value is num) return value.toDouble();
+  if (value is String) return double.tryParse(value.trim());
+  return null;
+}
+
 /// Staff attendance clock-in / clock-out entry.
 class ClockInRecord {
   final String uid;
@@ -11,7 +20,14 @@ class ClockInRecord {
   final String? dateKey;
   final String? status;
   final String? workingHours;
+  final double? totalDistanceKm;
   final String? notes;
+  final double? clockInLatitude;
+  final double? clockInLongitude;
+  final String? clockInAddress;
+  final double? clockOutLatitude;
+  final double? clockOutLongitude;
+  final String? clockOutAddress;
 
   const ClockInRecord({
     this.uid = '',
@@ -23,7 +39,14 @@ class ClockInRecord {
     this.dateKey,
     this.status,
     this.workingHours,
+    this.totalDistanceKm,
     this.notes,
+    this.clockInLatitude,
+    this.clockInLongitude,
+    this.clockInAddress,
+    this.clockOutLatitude,
+    this.clockOutLongitude,
+    this.clockOutAddress,
   });
 
   /// Calendar date associated with this attendance row (`dateKey` if valid,
@@ -44,6 +67,13 @@ class ClockInRecord {
     return DateTime(clockedAt.year, clockedAt.month, clockedAt.day);
   }
 
+  /// Canonical `yyyy-MM-dd` date string for API calls such as location history.
+  String get apiDateKey => DateFormat('yyyy-MM-dd').format(displayDate);
+
+  /// Human-readable distance covered (e.g. `"12.45 km"`).
+  String get formattedDistanceKm =>
+      '${(totalDistanceKm ?? 0.0).toStringAsFixed(2)} km';
+
   Map<String, dynamic> toJson() => {
         'uid': uid,
         'employeeId': employeeId,
@@ -54,7 +84,14 @@ class ClockInRecord {
         if (dateKey != null) 'dateKey': dateKey,
         if (status != null) 'status': status,
         if (workingHours != null) 'workingHours': workingHours,
+        if (totalDistanceKm != null) 'total_distance_km': totalDistanceKm,
         if (notes != null) 'notes': notes,
+        if (clockInLatitude != null) 'clock_in_latitude': clockInLatitude,
+        if (clockInLongitude != null) 'clock_in_longitude': clockInLongitude,
+        if (clockInAddress != null) 'clock_in_address': clockInAddress,
+        if (clockOutLatitude != null) 'clock_out_latitude': clockOutLatitude,
+        if (clockOutLongitude != null) 'clock_out_longitude': clockOutLongitude,
+        if (clockOutAddress != null) 'clock_out_address': clockOutAddress,
       };
 
   factory ClockInRecord.fromJson(Map<String, dynamic> json) {
@@ -124,7 +161,29 @@ class ClockInRecord {
       workingHours:
           (json['working_hours'] ?? json['total_hours'] ?? json['workingHours'])
               ?.toString(),
+      totalDistanceKm: _toDouble(
+        json['total_distance_km'] ??
+            json['totalDistanceKm'] ??
+            json['distance_km'],
+      ),
       notes: json['notes']?.toString(),
+      clockInLatitude: _toDouble(
+        json['clock_in_latitude'] ?? json['in_latitude'] ?? json['latitude'],
+      ),
+      clockInLongitude: _toDouble(
+        json['clock_in_longitude'] ?? json['in_longitude'] ?? json['longitude'],
+      ),
+      clockInAddress:
+          (json['clock_in_address'] ?? json['in_address'] ?? json['address'])
+              ?.toString(),
+      clockOutLatitude: _toDouble(
+        json['clock_out_latitude'] ?? json['out_latitude'],
+      ),
+      clockOutLongitude: _toDouble(
+        json['clock_out_longitude'] ?? json['out_longitude'],
+      ),
+      clockOutAddress:
+          (json['clock_out_address'] ?? json['out_address'])?.toString(),
     );
   }
 

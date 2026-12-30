@@ -13,6 +13,15 @@ if (keystorePropertiesFile.exists()) {
     FileInputStream(keystorePropertiesFile).use { keystoreProperties.load(it) }
 }
 
+val appConstantFile = rootProject.file("../lib/helpers/app_constant.dart")
+val googleMapsApiKey: String = if (appConstantFile.exists()) {
+    val content = appConstantFile.readText()
+    val match = Regex("""(?:googleMapKey|mapKey)\s*=\s*["']([^"']+)["']""").find(content)
+    match?.groupValues?.get(1)?.trim() ?: ""
+} else {
+    ""
+}
+
 android {
     namespace = "com.omjaycargo.android"
     compileSdk = 36
@@ -33,6 +42,7 @@ android {
         targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["GOOGLE_MAPS_API_KEY"] = googleMapsApiKey
     }
 
     packaging {
@@ -66,4 +76,9 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation("com.google.android.gms:play-services-location:21.2.0")
+    implementation("androidx.core:core:1.18.0")
 }
