@@ -104,7 +104,7 @@ class _CommonTextFieldState extends State<CommonTextField> {
         widget.commonController,
         keyboardType: widget.textInputType,
         textInputAction: widget.textInputAction,
-        cursorColor: AppColors.primary,
+        cursorColor: CustomerColors.primaryBlue,
         enabled: widget.enable,
         maxLength: widget.maxLength,
         readOnly: widget.readOnly,
@@ -129,26 +129,26 @@ class _CommonTextFieldState extends State<CommonTextField> {
           counterText: "",
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
-            borderSide: BorderSide(color: widget.focusedBorderColor ?? AppColors.extraLightGrey),
+            borderSide: BorderSide(color: widget.focusedBorderColor ?? CustomerColors.primaryBlue),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
-            borderSide: BorderSide(color: widget.enabledBorderColor ?? AppColors.extraLightGrey),
+            borderSide: BorderSide(color: widget.enabledBorderColor ?? CustomerColors.border),
           ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
-            borderSide: const BorderSide(color: AppColors.extraLightGrey),
+            borderSide: const BorderSide(color: CustomerColors.border),
           ),
           errorBorder:OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
-            borderSide: const BorderSide(color: AppColors.extraLightGrey),
+            borderSide: const BorderSide(color: CustomerColors.border),
           ),
           focusedErrorBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14.0),
-            borderSide: const BorderSide(color: AppColors.extraLightGrey),
+            borderSide: const BorderSide(color: CustomerColors.primaryBlue),
           ),
           filled: true,
-          fillColor: widget.isDisable == true  ?  AppColors.windowColor : AppColors.white,
+          fillColor: widget.isDisable == true ? CustomerColors.scaffoldBg : CustomerColors.white,
           contentPadding: const EdgeInsets.symmetric(horizontal: 16),
           hintText: widget.hint,
           // hintStyle: AppStyle.textFieldHintTheme.copyWith(
@@ -173,7 +173,7 @@ class _CommonTextFieldState extends State<CommonTextField> {
                   Container(
                     width: 1,
                     height: double.infinity,
-                    color: AppColors.extraLightGrey,
+                    color: CustomerColors.border,
                     margin: const EdgeInsets.only(right: 8.0),
                   ),
               ],

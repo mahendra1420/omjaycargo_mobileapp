@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/common_widget/company_logo_image.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/common_widget/omjay_drawer_widgets.dart';
 import 'package:omjaycargo/data/controller/dashboard_controller.dart';
 import 'package:omjaycargo/data/repository/app_setting_repository.dart';
@@ -39,7 +40,6 @@ class _DashboardState extends State<Dashboard> {
   static const String _shareRecommendationText =
       'Let me recommend you this application\n\n$_playStoreUrl';
 
-  final double buttonSize = 30;
   final DashboardController dashboardController = Get.put(DashboardController());
   String? businessName;
   String? agentCode;
@@ -133,7 +133,7 @@ class _DashboardState extends State<Dashboard> {
         Helper.showSnackBar(
           'Error',
           'Could not open Play Store link',
-          backgroundColor: AppColors.errorColor,
+          backgroundColor: CustomerColors.black,
         );
       }
     } catch (_) {
@@ -141,7 +141,7 @@ class _DashboardState extends State<Dashboard> {
       Helper.showSnackBar(
         'Error',
         'Could not open Play Store link',
-        backgroundColor: AppColors.errorColor,
+        backgroundColor: CustomerColors.black,
       );
     }
   }
@@ -150,7 +150,10 @@ class _DashboardState extends State<Dashboard> {
     if (_scaffoldKey.currentState?.isDrawerOpen == true) {
       Navigator.of(context).pop();
     }
-    final confirmed = await showOmJayLogoutConfirmDialog(context);
+    final confirmed = await showOmJayLogoutConfirmDialog(
+      context,
+      customerTheme: true,
+    );
     if (!confirmed || !mounted) return;
     await AuthService().signOut();
     if (!mounted) return;
@@ -167,75 +170,49 @@ class _DashboardState extends State<Dashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      drawer: _buildDrawer(context), // <- add this
+      drawer: _buildDrawer(context),
       key: _scaffoldKey,
-      backgroundColor: AppColors.allScreenBGColor,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-
-        backgroundColor: AppColors.allScreenBGColor,
+      backgroundColor: CustomerColors.white,
+      appBar: customerAppBar(
+        context,
+        title: S.current.dashboard,
+        leading: Center(
+          child: CustomerIconBox(
+            onTap: () => _scaffoldKey.currentState?.openDrawer(),
+            assetIcon: AppAssets.icDrawer,
+            fallbackIcon: Icons.menu,
+            tooltip: 'Menu',
+            margin: const EdgeInsets.only(left: 10),
+          ),
+        ),
         actions: [
-          Builder(
-            builder: (context) {
-              return GestureDetector(
-                onTap: () {
-                  _scaffoldKey.currentState?.openDrawer();
-                },
-                child: Container(
-                  width: buttonSize,
-                  height: buttonSize,
-                  margin: const EdgeInsets.only(left: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.bookingStatusCompleted),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(2.0),
-                    child: Image.asset(AppAssets.icDrawer, height: 10, width: 10),
-                  ),
-                ),
-              );
-            },
-          ),
-          const Spacer(),
-          Text(
-            S.current.dashboard,
-            style: const TextStyle(
-              color: AppColors.bookingStatusCompleted,
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: _handleLogout,
-            child: Container(
-              width: buttonSize,
-              height: buttonSize,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.bookingStatusCompleted),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2.0),
-                child: Image.asset(AppAssets.icLogOut, height: 10, width: 10),
-              ),
+          Center(
+            child: CustomerIconBox(
+              onTap: _handleLogout,
+              assetIcon: AppAssets.icLogOut,
+              fallbackIcon: Icons.logout,
+              tooltip: 'Log Out',
+              margin: const EdgeInsets.only(right: 10),
             ),
           ),
         ],
       ),
 
-      /// 🌀 Observe loading + data states
+      /// Observe loading + data states
       body: Obx(() {
         if (dashboardController.isLoading.value) {
           return const Center(
-            child: CircularProgressIndicator(color: Colors.red),
+            child: CircularProgressIndicator(color: CustomerColors.primaryBlue),
           );
         }
 
         if (dashboardController.dashBoardResponse.value == null) {
-          return const Center(child: Text("No data found"));
+          return const Center(
+            child: Text(
+              "No data found",
+              style: TextStyle(color: CustomerColors.textBlack),
+            ),
+          );
         }
 
         return SafeArea(
@@ -255,7 +232,7 @@ class _DashboardState extends State<Dashboard> {
                 Text(
                   businessName ?? '',
                   style: const TextStyle(
-                    color: AppColors.bookingStatusCompleted,
+                    color: CustomerColors.textBlack,
                     fontSize: 22,
                     fontWeight: FontWeight.bold,
                   ),
@@ -263,16 +240,20 @@ class _DashboardState extends State<Dashboard> {
                 Helper.verticalSpace(2),
                 Text(
                   "${S.current.account_code} ${agentCode ?? ''}",
-                  style: const TextStyle(color: AppColors.primary, fontSize: 18),
+                  style: const TextStyle(
+                    color: CustomerColors.primaryBlue,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 Helper.verticalSpace(20),
                 Padding(
                   padding: const EdgeInsets.all(8.0),
                   child: Container(
                     width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: const BorderRadius.all(Radius.circular(10)),
+                    decoration: const BoxDecoration(
+                      color: CustomerColors.black,
+                      borderRadius: BorderRadius.all(Radius.circular(16)),
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(14.0),
@@ -290,7 +271,7 @@ class _DashboardState extends State<Dashboard> {
                             ),
                             children: [
                               DashboardButton(
-                                color: AppColors.errorColor,
+                                color: CustomerColors.primaryBlue,
                                 title: S.current.booking_details,
                                 count: dashboardController
                                     .dashBoardResponse.value?.data?.bookingDetails
@@ -301,7 +282,7 @@ class _DashboardState extends State<Dashboard> {
                                 },
                               ),
                               DashboardButton(
-                                color: AppColors.errorColor,
+                                color: CustomerColors.primaryBlue,
                                 title: S.current.invoice,
                                 count: dashboardController
                                     .dashBoardResponse.value?.data?.invoice
@@ -312,7 +293,7 @@ class _DashboardState extends State<Dashboard> {
                                 },
                               ),
                               DashboardButton(
-                                color: AppColors.errorColor,
+                                color: CustomerColors.primaryBlue,
                                 title: S.current.rate_calculator,
                                 icon: Icons.calculate,
                                 onTap: () {
@@ -321,7 +302,7 @@ class _DashboardState extends State<Dashboard> {
                                 },
                               ),
                               DashboardButton(
-                                color: AppColors.secoundPrimary,
+                                color: CustomerColors.accentBlue,
                                 title: S.current.account_ledger,
                                 icon: Icons.account_balance_wallet,
                                 onTap: () {
@@ -330,7 +311,7 @@ class _DashboardState extends State<Dashboard> {
                                 },
                               ),
                               DashboardButton(
-                                color: AppColors.secoundPrimary,
+                                color: CustomerColors.accentBlue,
                                 title: S.current.complaint_service,
                                 icon: Icons.report_problem,
                                 onTap: () {
@@ -339,7 +320,7 @@ class _DashboardState extends State<Dashboard> {
                                 },
                               ),
                               DashboardButton(
-                                color: AppColors.secoundPrimary,
+                                color: CustomerColors.accentBlue,
                                 title: S.current.service_availability,
                                 icon: Icons.local_shipping,
                                 onTap: () {
@@ -353,11 +334,10 @@ class _DashboardState extends State<Dashboard> {
 
                           // Outstanding Amount
                           Container(
-                            padding: EdgeInsets.only(bottom: 4),
+                            padding: const EdgeInsets.only(bottom: 4),
                             decoration: BoxDecoration(
-                              color: AppColors.errorColor,
+                              color: CustomerColors.primaryBlue,
                               borderRadius: BorderRadius.circular(16),
-
                             ),
                             child: Container(
                               width: double.infinity,
@@ -366,9 +346,8 @@ class _DashboardState extends State<Dashboard> {
                                 horizontal: 16,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: CustomerColors.white,
                                 borderRadius: BorderRadius.circular(16),
-
                               ),
                               child: Padding(
                                 padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -377,14 +356,17 @@ class _DashboardState extends State<Dashboard> {
                                   children: [
                                     const Text(
                                       "Outstanding Amount",
-                                      style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.secoundPrimary),
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                        color: CustomerColors.textBlack,
+                                      ),
                                     ),
                                     Text(
                                       "₹${dashboardController.dashBoardResponse.value?.data?.outstandingAmt ?? ''}",
                                       style: const TextStyle(
                                         fontWeight: FontWeight.bold,
-                                        color: AppColors.errorColor,
-                                        fontSize: 26
+                                        color: CustomerColors.primaryBlue,
+                                        fontSize: 26,
                                       ),
                                     ),
                                   ],
@@ -430,7 +412,7 @@ class _DashboardState extends State<Dashboard> {
         : '—';
 
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: CustomerColors.white,
       child: SafeArea(
         child: LayoutBuilder(
           builder: (context, constraints) {
@@ -483,7 +465,7 @@ class _DashboardState extends State<Dashboard> {
                         ),
                         child: Divider(
                           thickness: 1,
-                          color: Colors.black54,
+                          color: CustomerColors.border,
                         ),
                       ),
                       OmJayDrawerMenuButton(
@@ -547,40 +529,43 @@ class DashboardButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Color accentColor = color ?? CustomerColors.primaryBlue;
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.only(bottom: 4),
+        padding: const EdgeInsets.only(bottom: 4),
         decoration: BoxDecoration(
-          color: color,
+          color: accentColor,
           borderRadius: BorderRadius.circular(20),
-
         ),
         child: Container(
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: CustomerColors.white,
             borderRadius: BorderRadius.circular(20),
-
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: [ if (count == null)
-              Icon(icon, color: Colors.red, size: 28)
-            else
-              Text(
-                count!,
-                style: const TextStyle(
-                  fontSize: 26,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.red,
+            children: [
+              if (count == null)
+                Icon(icon, color: accentColor, size: 28)
+              else
+                Text(
+                  count!,
+                  style: TextStyle(
+                    fontSize: 26,
+                    fontWeight: FontWeight.bold,
+                    color: accentColor,
+                  ),
                 ),
-              ),
-
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 12,color: AppColors.secoundPrimary, fontWeight: FontWeight.bold, ),
+                style: const TextStyle(
+                  fontSize: 12,
+                  color: CustomerColors.textBlack,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),

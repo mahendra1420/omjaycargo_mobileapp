@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData;
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/complain_controller.dart';
 import 'package:omjaycargo/data/models/complain_models.dart';
 import 'package:omjaycargo/screen/complain_chat_screen.dart';
 
-import '../assets/app_assets.dart';
 import '../helpers/screen_constant.dart';
 
 /// Displays the customer's submitted complaints fetched from `/customer/complains`.
@@ -50,11 +50,11 @@ class _ComplainHistoryState extends State<ComplainHistory> {
     showDialog<void>(
       context: context,
       builder: (dialogContext) => Dialog(
-        backgroundColor: AppColors.white,
+        backgroundColor: CustomerColors.white,
         insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: AppColors.secoundPrimary, width: 1.5),
+          side: const BorderSide(color: CustomerColors.primaryBlue, width: 1.5),
         ),
         child: Padding(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
@@ -69,7 +69,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                       child: Text(
                         'Complaint Details',
                         style: TextStyle(
-                          color: AppColors.secoundPrimary,
+                          color: CustomerColors.primaryBlue,
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                         ),
@@ -80,7 +80,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                       onPressed: () => Navigator.pop(dialogContext),
                       icon: const Icon(
                         Icons.close,
-                        color: AppColors.extraDarkBlack,
+                        color: CustomerColors.pureBlack,
                       ),
                     ),
                   ],
@@ -103,7 +103,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.secoundPrimary,
+                      color: CustomerColors.primaryBlue,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -112,7 +112,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                     child: Container(
                       width: double.infinity,
                       constraints: const BoxConstraints(maxHeight: 200),
-                      color: Colors.grey.shade100,
+                      color: CustomerColors.scaffoldBg,
                       child: Image.network(
                         imageUrl,
                         fit: BoxFit.contain,
@@ -122,7 +122,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                             height: 120,
                             child: Center(
                               child: CircularProgressIndicator(
-                                color: AppColors.secoundPrimary,
+                                color: CustomerColors.primaryBlue,
                                 strokeWidth: 2.5,
                               ),
                             ),
@@ -134,12 +134,12 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
                               Icon(Icons.broken_image_outlined,
-                                  color: Colors.grey),
+                                  color: CustomerColors.mutedText),
                               SizedBox(width: 8),
                               Flexible(
                                 child: Text(
                                   'Unable to load image',
-                                  style: TextStyle(color: Colors.grey),
+                                  style: TextStyle(color: CustomerColors.mutedText),
                                 ),
                               ),
                             ],
@@ -154,8 +154,8 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                   alignment: Alignment.centerRight,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.secoundPrimary,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: CustomerColors.primaryBlue,
+                      foregroundColor: CustomerColors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -188,7 +188,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
               style: const TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: AppColors.extraDarkBlack,
+                color: CustomerColors.pureBlack,
               ),
             ),
           ),
@@ -197,7 +197,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
               value,
               style: const TextStyle(
                 fontSize: 13.5,
-                color: AppColors.black,
+                color: CustomerColors.textBlack,
               ),
             ),
           ),
@@ -209,37 +209,8 @@ class _ComplainHistoryState extends State<ComplainHistory> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.allScreenBGColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.bookingStatusCompleted,
-                width: 2,
-              ),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: const Text(
-          'Complaint History',
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: 'Complaint History'),
       body: Obx(() {
         final isLoading = _controller.isHistoryLoading.value;
         final error = _controller.historyError.value;
@@ -248,7 +219,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
         if (isLoading && items.isEmpty) {
           return const Center(
             child: CircularProgressIndicator(
-              color: AppColors.secoundPrimary,
+              color: CustomerColors.primaryBlue,
             ),
           );
         }
@@ -256,7 +227,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
         if (error.isNotEmpty && items.isEmpty) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            color: AppColors.secoundPrimary,
+            color: CustomerColors.primaryBlue,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
@@ -264,7 +235,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                 const SizedBox(height: 80),
                 const Icon(
                   Icons.error_outline,
-                  color: AppColors.errorColor,
+                  color: CustomerColors.black,
                   size: 44,
                 ),
                 const SizedBox(height: 12),
@@ -273,15 +244,15 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     fontSize: 14.5,
-                    color: AppColors.black,
+                    color: CustomerColors.textBlack,
                   ),
                 ),
                 const SizedBox(height: 16),
                 Center(
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.secoundPrimary,
-                      foregroundColor: AppColors.white,
+                      backgroundColor: CustomerColors.primaryBlue,
+                      foregroundColor: CustomerColors.white,
                     ),
                     onPressed: _refresh,
                     child: const Text('Retry'),
@@ -295,7 +266,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
         if (items.isEmpty) {
           return RefreshIndicator(
             onRefresh: _refresh,
-            color: AppColors.secoundPrimary,
+            color: CustomerColors.primaryBlue,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(24),
@@ -304,13 +275,13 @@ class _ComplainHistoryState extends State<ComplainHistory> {
                 Icon(
                   Icons.inbox_outlined,
                   size: 48,
-                  color: Colors.grey,
+                  color: CustomerColors.mutedText,
                 ),
                 SizedBox(height: 12),
                 Text(
                   'No complaints found.',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 15.5, color: Colors.grey),
+                  style: TextStyle(fontSize: 15.5, color: CustomerColors.mutedText),
                 ),
               ],
             ),
@@ -319,7 +290,7 @@ class _ComplainHistoryState extends State<ComplainHistory> {
 
         return RefreshIndicator(
           onRefresh: _refresh,
-          color: AppColors.secoundPrimary,
+          color: CustomerColors.primaryBlue,
           child: ListView.separated(
             physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
@@ -344,11 +315,11 @@ class _ComplainHistoryState extends State<ComplainHistory> {
             if (mounted) _refresh();
           });
         },
-        backgroundColor: Colors.red,
+        backgroundColor: CustomerColors.primaryBlue,
         shape: const CircleBorder(),
         child: const Icon(
           Icons.add,
-          color: Colors.white,
+          color: CustomerColors.white,
           size: 28,
         ),
       ),
@@ -380,20 +351,10 @@ class _ComplainHistoryCard extends StatelessWidget {
         : '-';
 
     return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: AppColors.secoundPrimary,
-          width: 1.6,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
+      decoration: customerCardDecoration(
+        radius: 12,
+        borderColor: CustomerColors.primaryBlue,
+        borderWidth: 1.6,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10.5),
@@ -403,7 +364,7 @@ class _ComplainHistoryCard extends StatelessWidget {
             children: [
               Container(
                 width: 8,
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
               ),
               Expanded(
                 flex: 11,
@@ -428,7 +389,7 @@ class _ComplainHistoryCard extends StatelessWidget {
               ),
               Container(
                 width: 1.2,
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
               ),
               Expanded(
                 flex: 9,
@@ -455,7 +416,7 @@ class _ComplainHistoryCard extends StatelessWidget {
                               children: [
                                 const Icon(
                                   Icons.sms_rounded,
-                                  color: AppColors.primary,
+                                  color: CustomerColors.primaryBlue,
                                   size: 21,
                                 ),
                                 Positioned(
@@ -470,14 +431,14 @@ class _ComplainHistoryCard extends StatelessWidget {
                                       horizontal: 3,
                                     ),
                                     decoration: const BoxDecoration(
-                                      color: AppColors.secoundPrimary,
+                                      color: CustomerColors.black,
                                       shape: BoxShape.circle,
                                     ),
                                     alignment: Alignment.center,
                                     child: Text(
                                       '${item.chatCount}',
                                       style: const TextStyle(
-                                        color: AppColors.white,
+                                        color: CustomerColors.white,
                                         fontSize: 8.5,
                                         fontWeight: FontWeight.bold,
                                         height: 1,
@@ -496,6 +457,8 @@ class _ComplainHistoryCard extends StatelessWidget {
                               padding: const EdgeInsets.all(4),
                               child: Image.asset(
                                 'assets/icons/ic_eye.png',
+                                color: CustomerColors.primaryBlue,
+                                colorBlendMode: BlendMode.srcIn,
                                 fit: BoxFit.contain,
                               ),
                             ),
@@ -533,7 +496,7 @@ class _LabelValueText extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w700,
-              color: AppColors.extraDarkBlack,
+              color: CustomerColors.pureBlack,
             ),
           ),
           TextSpan(
@@ -541,7 +504,7 @@ class _LabelValueText extends StatelessWidget {
             style: const TextStyle(
               fontSize: 13.5,
               fontWeight: FontWeight.w400,
-              color: AppColors.black,
+              color: CustomerColors.textBlack,
             ),
           ),
         ],
@@ -566,7 +529,7 @@ class _ActionIconBox extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: AppColors.white,
+        color: CustomerColors.white,
         borderRadius: BorderRadius.circular(7),
         child: InkWell(
           borderRadius: BorderRadius.circular(7),
@@ -577,7 +540,7 @@ class _ActionIconBox extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(7),
               border: Border.all(
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
                 width: 1.6,
               ),
             ),

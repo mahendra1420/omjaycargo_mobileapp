@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/helpers/helper.dart';
 import '../assets/app_assets.dart';
 import '../data/controller/booking_details_controller.dart';
@@ -52,73 +53,28 @@ class _CounterBookingListState extends State<CounterBookingList> {
 
   @override
   Widget build(BuildContext context) {
-    const double buttonSize = 30;
-
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(
+        context,
+        title: S.current.counter_booking,
         actions: [
-          // back button
-          GestureDetector(
-            onTap: () => Navigator.pop(context),
-            child: Container(
-              width: buttonSize,
-              height: buttonSize,
-              margin: const EdgeInsets.only(left: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                    color: AppColors.bookingStatusCompleted, width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2.0),
-                child: Image.asset(AppAssets.icBackIcon),
-              ),
-            ),
-          ),
-          const Spacer(),
-          Text(
-            S.current.counter_booking,
-            style: const TextStyle(
-              color: AppColors.bookingStatusCompleted,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            onTap: () => setState(() => _showSearch = !_showSearch),
-            child: Container(
-              width: buttonSize,
-              height: buttonSize,
+          Center(
+            child: CustomerIconBox(
+              onTap: () => setState(() => _showSearch = !_showSearch),
+              assetIcon: AppAssets.icSearchIcon,
+              fallbackIcon: Icons.search,
+              tooltip: 'Search',
               margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                    color: AppColors.bookingStatusCompleted, width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2.0),
-                child: Image.asset(AppAssets.icSearchIcon),
-              ),
             ),
           ),
-          GestureDetector(
-            onTap: () => _showFilterBottomSheet(context),
-            child: Container(
-              width: buttonSize,
-              height: buttonSize,
-              margin: const EdgeInsets.only(right: 8),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                    color: AppColors.bookingStatusCompleted, width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(2.0),
-                child: Image.asset(AppAssets.icFilterIcon),
-              ),
+          Center(
+            child: CustomerIconBox(
+              onTap: () => _showFilterBottomSheet(context),
+              assetIcon: AppAssets.icFilterIcon,
+              fallbackIcon: Icons.filter_list,
+              tooltip: 'Filter',
+              margin: const EdgeInsets.only(right: 10),
             ),
           ),
         ],
@@ -147,17 +103,19 @@ class _CounterBookingListState extends State<CounterBookingList> {
                 controller: _searchController,
                 decoration: InputDecoration(
                   hintText: "Search",
+                  filled: true,
+                  fillColor: CustomerColors.white,
                   contentPadding:
                   const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                        color: AppColors.secoundPrimary, width: 2),
+                        color: CustomerColors.border, width: 1.5),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: const BorderSide(
-                        color: AppColors.secoundPrimary, width: 2),
+                        color: CustomerColors.primaryBlue, width: 2),
                   ),
                 ),
               ),
@@ -181,8 +139,8 @@ class _CounterBookingListState extends State<CounterBookingList> {
                   width: 100,
                   height: 40,
                   decoration: BoxDecoration(
-                    color: AppColors.errorColor,
-                    borderRadius: BorderRadius.circular(6),
+                    color: CustomerColors.primaryBlue,
+                    borderRadius: BorderRadius.circular(8),
                   ),
                   child: Center(
                     child: isLoading
@@ -190,13 +148,13 @@ class _CounterBookingListState extends State<CounterBookingList> {
                       height: 20,
                       width: 20,
                       child: CircularProgressIndicator(
-                          color: Colors.white, strokeWidth: 2),
+                          color: CustomerColors.white, strokeWidth: 2),
                     )
                         : const Text(
                       "SEARCH",
                       style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w500,
+                          color: CustomerColors.white,
+                          fontWeight: FontWeight.w600,
                           fontSize: 15),
                     ),
                   ),
@@ -213,16 +171,9 @@ class _CounterBookingListState extends State<CounterBookingList> {
   Widget _buildHeaderRow() {
     return Container(
       width: double.infinity,
-      decoration: BoxDecoration(
-        boxShadow: [
-          BoxShadow(
-              color: Colors.grey.withOpacity(0.4),
-              spreadRadius: 1,
-              blurRadius: 6,
-              offset: const Offset(0, 2))
-        ],
-        color: AppColors.allScreenBGColor,
-        borderRadius: const BorderRadius.all(Radius.circular(14)),
+      decoration: const BoxDecoration(
+        color: CustomerColors.black,
+        borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
       child: const Padding(
         padding: EdgeInsets.symmetric(horizontal: 12.0, vertical: 14.0),
@@ -233,31 +184,31 @@ class _CounterBookingListState extends State<CounterBookingList> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.white,
                     fontSize: 12)),
             Text("Date",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.white,
                     fontSize: 12)),
             Text("City",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.white,
                     fontSize: 12)),
             Text("Receiver\nName",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.white,
                     fontSize: 12)),
             Text("Action",
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.white,
                     fontSize: 12)),
           ],
         ),
@@ -270,13 +221,13 @@ class _CounterBookingListState extends State<CounterBookingList> {
 
     if (controller.isLoading.value && controller.bookingList.isEmpty) {
       return const Center(
-          child: CircularProgressIndicator(color: AppColors.errorColor));
+          child: CircularProgressIndicator(color: CustomerColors.primaryBlue));
     }
 
     if (controller.bookingList.isEmpty) {
       return const Center(
         child: Text("No bookings found.",
-            style: TextStyle(fontSize: 16, color: Colors.grey)),
+            style: TextStyle(fontSize: 16, color: CustomerColors.mutedText)),
       );
     }
 
@@ -315,16 +266,7 @@ class _CounterBookingListState extends State<CounterBookingList> {
           return Padding(
             padding: const EdgeInsets.symmetric(vertical: 4.0),
             child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.allScreenBGColor,
-                borderRadius: BorderRadius.circular(10),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.grey.withOpacity(0.3),
-                      blurRadius: 4,
-                      offset: const Offset(0, 0))
-                ],
-              ),
+              decoration: customerCardDecoration(radius: 10),
               child: Padding(
                 padding:
                 const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
@@ -336,43 +278,39 @@ class _CounterBookingListState extends State<CounterBookingList> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 10,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold))),
                     Expanded(
                         child: Text(booking.bookingDate ?? "-",
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 10,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold))),
                     Expanded(
                         child: Text(booking.destinationCity ?? "-",
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 10,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold))),
                     Expanded(
                         child: Text(booking.receiverName ?? "-",
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                                 fontSize: 10,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold))),
-                    GestureDetector(
+                    CustomerIconBox(
+                      darkSurface: false,
+                      size: 30,
+                      iconSize: 16,
+                      assetIcon: "assets/icons/ic_eye.png",
+                      fallbackIcon: Icons.visibility_outlined,
+                      tooltip: 'View Details',
                       onTap: () => Navigator.of(context).pushNamed(
                           AppScreen.counterBookingDetails,
                           arguments: {'booking': booking}),
-                      child: Container(
-                        width: 30,
-                        height: 30,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(
-                              color: AppColors.bookingStatusCompleted,
-                              width: 2),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(2.0),
-                          child: Image.asset("assets/icons/ic_eye.png"),
-                        ),
-                      ),
                     ),
                   ],
                 ),
@@ -388,7 +326,7 @@ class _CounterBookingListState extends State<CounterBookingList> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CustomerColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -410,16 +348,25 @@ class _CounterBookingListState extends State<CounterBookingList> {
                     children: [
                       const Text("Filter",
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w600)),
+                              fontSize: 18,
+                              color: CustomerColors.textBlack,
+                              fontWeight: FontWeight.w600)),
                       InkWell(
                         onTap: () => Navigator.pop(context),
-                        child: const Icon(Icons.close),
+                        child: const Icon(
+                          Icons.close,
+                          color: CustomerColors.textBlack,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  Divider(color: Colors.black,height: 0.5,thickness: 2,),
+                  const Divider(
+                    color: CustomerColors.border,
+                    height: 0.5,
+                    thickness: 1.5,
+                  ),
                   const SizedBox(height: 20),
 
                   Row(
@@ -437,7 +384,7 @@ class _CounterBookingListState extends State<CounterBookingList> {
                     children: [
                       // APPLY button
                       SizedBox(
-                        width: 120, // 👈 control width here
+                        width: 120,
                         child: InkWell(
                           onTap: () async {
                             Navigator.pop(context);
@@ -454,12 +401,15 @@ class _CounterBookingListState extends State<CounterBookingList> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.secoundPrimary,
+                              color: CustomerColors.primaryBlue,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Text(
                               "APPLY",
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                color: CustomerColors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -469,7 +419,7 @@ class _CounterBookingListState extends State<CounterBookingList> {
 
                       // CLEAR button
                       SizedBox(
-                        width: 120, // 👈 same width for consistency
+                        width: 120,
                         child: InkWell(
                           onTap: () {
                             _startDateCtrl.clear();
@@ -479,12 +429,15 @@ class _CounterBookingListState extends State<CounterBookingList> {
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
-                              color: AppColors.errorColor,
+                              color: CustomerColors.black,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: const Text(
                               "CLEAR",
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                color: CustomerColors.white,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                         ),
@@ -508,36 +461,52 @@ class _CounterBookingListState extends State<CounterBookingList> {
           label,
           style: const TextStyle(
             fontWeight: FontWeight.w500,
-            color: AppColors.black,
-            fontSize: 14, // slightly smaller label
+            color: CustomerColors.textBlack,
+            fontSize: 14,
           ),
         ),
         const SizedBox(height: 6),
 
-        // Compact TextField with reduced width and height
         SizedBox(
-          width: 200, // 👈 control width here (adjust as needed)
+          width: 200,
           child: TextField(
             controller: controller,
             readOnly: true,
             onTap: () => _pickDate(context, controller),
-            style: const TextStyle(fontSize: 13), // smaller text
+            style: const TextStyle(
+              fontSize: 13,
+              color: CustomerColors.textBlack,
+            ),
             decoration: InputDecoration(
-              isDense: true, // reduces height
+              isDense: true,
               contentPadding: const EdgeInsets.symmetric(
                 vertical: 10,
                 horizontal: 12,
               ),
               suffixIcon: const Icon(
                 Icons.calendar_today,
-                size: 18, // smaller icon
-                color: AppColors.errorColor,
+                size: 18,
+                color: CustomerColors.primaryBlue,
               ),
               hintText: "",
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: CustomerColors.border,
+                  width: 1.4,
+                ),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: const BorderSide(
+                  color: CustomerColors.primaryBlue,
+                  width: 1.6,
+                ),
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
                 borderSide: const BorderSide(
-                  color: AppColors.secoundPrimary,
+                  color: CustomerColors.primaryBlue,
                   width: 1.5,
                 ),
               ),

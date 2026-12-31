@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:omjaycargo/assets/app_assets.dart';
+import 'package:omjaycargo/assets/app_colors.dart';
 import 'package:omjaycargo/data/repository/app_setting_repository.dart';
 import 'package:omjaycargo/data/shared_preference.dart';
 import 'package:omjaycargo/helpers/screen_constant.dart';
@@ -96,6 +97,7 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: CustomerColors.white,
       body: SizedBox.expand(
         child: Image.asset(
           AppAssets.imgSplash,

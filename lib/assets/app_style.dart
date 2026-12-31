@@ -10,7 +10,7 @@ class AppStyle {
     fontFamily: 'YsabeauOffice',
     fontSize: Constant.xxSmallFont,
     fontWeight: FontWeight.w400,
-    color: AppColors.primary,
+    color: CustomerColors.primaryBlue,
   );
 
 }

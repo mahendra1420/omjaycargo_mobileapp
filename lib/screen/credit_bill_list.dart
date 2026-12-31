@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/credit_bill_controller.dart';
 import 'package:omjaycargo/data/models/credit_bill_model.dart';
 import 'package:omjaycargo/helpers/helper.dart';
@@ -76,7 +77,7 @@ class _CreditBillListState extends State<CreditBillList> {
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(
-        child: CircularProgressIndicator(color: AppColors.secoundPrimary),
+        child: CircularProgressIndicator(color: CustomerColors.primaryBlue),
       ),
     );
 
@@ -102,59 +103,31 @@ class _CreditBillListState extends State<CreditBillList> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: Text(
-          S.current.credit_bill_list,
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(
+        context,
+        title: S.current.credit_bill_list,
         actions: [
-
-          GestureDetector(
-            onTap: () {
-              setState(() => _showSearch = !_showSearch);
-            },
-            child:Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-              ),
-              padding: const EdgeInsets.all(5),
-              child: Image.asset(AppAssets.icSearchIcon, height: 20, width: 20),
+          Center(
+            child: CustomerIconBox(
+              onTap: () {
+                setState(() => _showSearch = !_showSearch);
+              },
+              assetIcon: AppAssets.icSearchIcon,
+              fallbackIcon: Icons.search,
+              tooltip: 'Search',
+              margin: const EdgeInsets.only(right: 8),
             ),
           ),
-          // Second right icon
-          GestureDetector(
-            onTap: () {
-              _showFilterBottomSheet(context);
-
-            },
-            child:Container(
-              margin: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-              ),
-              padding: const EdgeInsets.all(5),
-              child: Image.asset(AppAssets.icFilterIcon, height: 20, width: 20),
+          Center(
+            child: CustomerIconBox(
+              onTap: () {
+                _showFilterBottomSheet(context);
+              },
+              assetIcon: AppAssets.icFilterIcon,
+              fallbackIcon: Icons.filter_list,
+              tooltip: 'Filter',
+              margin: const EdgeInsets.only(right: 10),
             ),
           ),
         ],
@@ -167,32 +140,30 @@ class _CreditBillListState extends State<CreditBillList> {
 
           if (_showSearch) ...[
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
+              padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
               child: Row(
                 children: [
                   Expanded(
                     child: TextField(
                       controller: _searchController,
+                      style: const TextStyle(color: CustomerColors.textBlack),
                       decoration: InputDecoration(
                         hintText: "Search BILL NUMBER",
+                        hintStyle:
+                            const TextStyle(color: CustomerColors.mutedText),
+                        filled: true,
+                        fillColor: CustomerColors.white,
                         contentPadding: const EdgeInsets.symmetric(
                             vertical: 10, horizontal: 12),
-                        // suffixIcon: IconButton(
-                        //   icon: const Icon(Icons.close, color: Colors.red),
-                        //   onPressed: () {
-                        //     _searchController.clear();
-                        //     setState(() {});
-                        //   },
-                        // ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: const BorderSide(
-                              color: AppColors.secoundPrimary, width: 2),
+                              color: CustomerColors.border, width: 1.5),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(10),
                           borderSide: const BorderSide(
-                              color: AppColors.secoundPrimary, width: 2),
+                              color: CustomerColors.primaryBlue, width: 2),
                         ),
                       ),
                     ),
@@ -218,8 +189,8 @@ class _CreditBillListState extends State<CreditBillList> {
                         width: 100,
                         height: 40,
                         decoration: BoxDecoration(
-                          color: AppColors.errorColor,
-                          borderRadius: BorderRadius.circular(4),
+                          color: CustomerColors.primaryBlue,
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Center(
                           child: creditBillController.isLoading.value
@@ -227,14 +198,14 @@ class _CreditBillListState extends State<CreditBillList> {
                             height: 20,
                             width: 20,
                             child: CircularProgressIndicator(
-                                color: Colors.white, strokeWidth: 2),
+                                color: CustomerColors.white, strokeWidth: 2),
                           )
                               : const Text(
                             "SEARCH",
                             style: TextStyle(
-                              color: Colors.white,
+                              color: CustomerColors.white,
                               fontWeight: FontWeight.w600,
-                              fontSize: 16,
+                              fontSize: 15,
                             ),
                           ),
                         ),
@@ -253,7 +224,7 @@ class _CreditBillListState extends State<CreditBillList> {
               return const Expanded(
                 child: Center(
                   child: CircularProgressIndicator(
-                    color: AppColors.bookingStatusCompleted,
+                    color: CustomerColors.primaryBlue,
                     strokeWidth: 3,
                   ),
                 ),
@@ -309,10 +280,11 @@ class _CreditBillListState extends State<CreditBillList> {
     required VoidCallback onIconTap,
   }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(
-        border: Border.all(color: AppColors.secoundPrimary, width: 2),
-        borderRadius: BorderRadius.circular(12),
+      margin: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: customerCardDecoration(
+        radius: 12,
+        borderColor: CustomerColors.primaryBlue,
+        borderWidth: 1.8,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
@@ -322,7 +294,7 @@ class _CreditBillListState extends State<CreditBillList> {
             children: [
               Container(
                 width: 10,
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
               ),
               SizedBox(
                 width: 96,
@@ -334,7 +306,7 @@ class _CreditBillListState extends State<CreditBillList> {
                       child: Text(
                         S.current.bill_no,
                         style: const TextStyle(
-                          color: AppColors.black,
+                          color: CustomerColors.textBlack,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
@@ -346,11 +318,11 @@ class _CreditBillListState extends State<CreditBillList> {
                         horizontal: 8,
                         vertical: 2,
                       ),
-                      color: AppColors.secoundPrimary,
+                      color: CustomerColors.primaryBlue,
                       child: Text(
                         billNo,
                         style: const TextStyle(
-                          color: AppColors.white,
+                          color: CustomerColors.white,
                           fontSize: 12,
                         ),
                       ),
@@ -360,7 +332,7 @@ class _CreditBillListState extends State<CreditBillList> {
                       child: Text(
                         S.current.bill_date,
                         style: const TextStyle(
-                          color: AppColors.black,
+                          color: CustomerColors.textBlack,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
                         ),
@@ -373,7 +345,10 @@ class _CreditBillListState extends State<CreditBillList> {
                       ),
                       child: Text(
                         billDate,
-                        style: const TextStyle(fontSize: 11),
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: CustomerColors.darkText,
+                        ),
                       ),
                     ),
                   ],
@@ -381,7 +356,7 @@ class _CreditBillListState extends State<CreditBillList> {
               ),
               Container(
                 width: 0.8,
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
               ),
               Expanded(
                 child: Padding(
@@ -395,7 +370,7 @@ class _CreditBillListState extends State<CreditBillList> {
                             child: Text(
                               '${S.current.is_voucher_created} ',
                               style: const TextStyle(
-                                color: AppColors.black,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.5,
                               ),
@@ -403,12 +378,15 @@ class _CreditBillListState extends State<CreditBillList> {
                           ),
                           Text(
                             isVoucherCreated,
-                            style: const TextStyle(fontSize: 13.5),
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              color: CustomerColors.darkText,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 6),
-                      Container(height: 1, color: AppColors.black),
+                      Container(height: 1, color: CustomerColors.border),
                       const SizedBox(height: 8),
                       Row(
                         children: [
@@ -416,7 +394,7 @@ class _CreditBillListState extends State<CreditBillList> {
                             child: Text(
                               '${S.current.bill_amount} ',
                               style: const TextStyle(
-                                color: AppColors.black,
+                                color: CustomerColors.textBlack,
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14.5,
                               ),
@@ -425,7 +403,10 @@ class _CreditBillListState extends State<CreditBillList> {
                           Flexible(
                             child: Text(
                               billAmount,
-                              style: const TextStyle(fontSize: 13.5),
+                              style: const TextStyle(
+                                fontSize: 13.5,
+                                color: CustomerColors.darkText,
+                              ),
                             ),
                           ),
                         ],
@@ -439,14 +420,17 @@ class _CreditBillListState extends State<CreditBillList> {
                                 Text(
                                   S.current.sgst,
                                   style: const TextStyle(
-                                    color: AppColors.black,
+                                    color: CustomerColors.textBlack,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
                                   ),
                                 ),
                                 Text(
                                   sgst,
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: CustomerColors.darkText,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -458,14 +442,17 @@ class _CreditBillListState extends State<CreditBillList> {
                                 Text(
                                   S.current.cgst,
                                   style: const TextStyle(
-                                    color: AppColors.black,
+                                    color: CustomerColors.textBlack,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
                                   ),
                                 ),
                                 Text(
                                   cgst,
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: CustomerColors.darkText,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -477,14 +464,17 @@ class _CreditBillListState extends State<CreditBillList> {
                                 Text(
                                   S.current.igst,
                                   style: const TextStyle(
-                                    color: AppColors.black,
+                                    color: CustomerColors.textBlack,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14,
                                   ),
                                 ),
                                 Text(
                                   igst,
-                                  style: const TextStyle(fontSize: 12.5),
+                                  style: const TextStyle(
+                                    fontSize: 12.5,
+                                    color: CustomerColors.darkText,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ],
@@ -503,14 +493,18 @@ class _CreditBillListState extends State<CreditBillList> {
                                 Text(
                                   S.current.total_amt,
                                   style: const TextStyle(
-                                    color: AppColors.black,
+                                    color: CustomerColors.textBlack,
                                     fontWeight: FontWeight.bold,
                                     fontSize: 14.5,
                                   ),
                                 ),
                                 Text(
                                   totalAmt,
-                                  style: const TextStyle(fontSize: 13.5),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: CustomerColors.primaryBlue,
+                                  ),
                                 ),
                               ],
                             ),
@@ -520,15 +514,16 @@ class _CreditBillListState extends State<CreditBillList> {
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
+                                color: CustomerColors.softBlueTint,
                                 border: Border.all(
-                                  color: AppColors.secoundPrimary,
+                                  color: CustomerColors.primaryBlue,
                                   width: 1.5,
                                 ),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: const Icon(
                                 Icons.copy,
-                                color: Colors.red,
+                                color: CustomerColors.primaryBlue,
                                 size: 20,
                               ),
                             ),
@@ -550,7 +545,7 @@ class _CreditBillListState extends State<CreditBillList> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CustomerColors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -568,9 +563,6 @@ class _CreditBillListState extends State<CreditBillList> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // ───────────────────────────────
-                  // Header Row
-                  // ───────────────────────────────
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -579,27 +571,27 @@ class _CreditBillListState extends State<CreditBillList> {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w600,
-                          color: Colors.black87,
+                          color: CustomerColors.textBlack,
                         ),
                       ),
                       InkWell(
                         onTap: () => Navigator.pop(context),
-                        child: const Icon(Icons.close, color: Colors.black54),
+                        child: const Icon(
+                          Icons.close,
+                          color: CustomerColors.textBlack,
+                        ),
                       ),
                     ],
                   ),
 
                   const SizedBox(height: 20),
 
-                  // ───────────────────────────────
-                  // Start Date Field
-                  // ───────────────────────────────
-                  Text(
+                  const Text(
                     "Start Date",
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.black,
+                      color: CustomerColors.textBlack,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -607,31 +599,43 @@ class _CreditBillListState extends State<CreditBillList> {
                     controller: _startDateCtrl,
                     readOnly: true,
                     onTap: () => _pickDate(context, _startDateCtrl),
+                    style: const TextStyle(color: CustomerColors.textBlack),
                     decoration: InputDecoration(
-                      suffixIcon:
-                      const Icon(Icons.calendar_today, color: Colors.red),
+                      suffixIcon: const Icon(
+                        Icons.calendar_today,
+                        color: CustomerColors.primaryBlue,
+                      ),
                       hintText: "Select start date",
+                      hintStyle:
+                          const TextStyle(color: CustomerColors.mutedText),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            const BorderSide(color: CustomerColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                            color: CustomerColors.primaryBlue, width: 1.6),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide:
-                        const BorderSide(color: AppColors.secoundPrimary),
+                            const BorderSide(color: CustomerColors.primaryBlue),
                       ),
-                      contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // ───────────────────────────────
-                  // End Date Field
-                  // ───────────────────────────────
-                  Text(
+                  const Text(
                     "End Date",
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
-                      color: AppColors.black,
+                      color: CustomerColors.textBlack,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -639,32 +643,44 @@ class _CreditBillListState extends State<CreditBillList> {
                     controller: _endDateCtrl,
                     readOnly: true,
                     onTap: () => _pickDate(context, _endDateCtrl),
+                    style: const TextStyle(color: CustomerColors.textBlack),
                     decoration: InputDecoration(
-                      suffixIcon:
-                      const Icon(Icons.calendar_today, color: Colors.red),
+                      suffixIcon: const Icon(
+                        Icons.calendar_today,
+                        color: CustomerColors.primaryBlue,
+                      ),
                       hintText: "Select end date",
+                      hintStyle:
+                          const TextStyle(color: CustomerColors.mutedText),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide:
+                            const BorderSide(color: CustomerColors.border),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        borderSide: const BorderSide(
+                            color: CustomerColors.primaryBlue, width: 1.6),
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(10),
                         borderSide:
-                        const BorderSide(color: AppColors.secoundPrimary),
+                            const BorderSide(color: CustomerColors.primaryBlue),
                       ),
-                      contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
                     ),
                   ),
 
                   const SizedBox(height: 24),
 
-                  // ───────────────────────────────
-                  // Action Buttons (Clear / Apply)
-                  // ───────────────────────────────
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.grey[400],
+                            backgroundColor: CustomerColors.black,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -676,7 +692,7 @@ class _CreditBillListState extends State<CreditBillList> {
                           child: const Text(
                             "CLEAR",
                             style: TextStyle(
-                              color: Colors.white,
+                              color: CustomerColors.white,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -686,7 +702,7 @@ class _CreditBillListState extends State<CreditBillList> {
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.bookingStatusCompleted,
+                            backgroundColor: CustomerColors.primaryBlue,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(8),
                             ),
@@ -707,7 +723,7 @@ class _CreditBillListState extends State<CreditBillList> {
                           child: const Text(
                             "APPLY",
                             style: TextStyle(
-                              color: Colors.white,
+                              color: CustomerColors.white,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

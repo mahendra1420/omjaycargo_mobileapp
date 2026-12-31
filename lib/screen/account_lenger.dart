@@ -3,8 +3,8 @@ import 'package:get/get.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/acount_ledger_contoller.dart';
-import '../assets/app_assets.dart';
 import '../data/shared_preference.dart';
 import '../generated/l10n.dart';
 import '../helpers/app_constant.dart';
@@ -73,8 +73,8 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: AppColors.black,
+            style: const TextStyle(
+              color: CustomerColors.textBlack,
               fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
@@ -87,30 +87,39 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
               onTap: () => _pickDate(context, controller),
               decoration: InputDecoration(
                 hintText: Constant.commonDateFormat,
-                hintStyle: TextStyle(
+                hintStyle: const TextStyle(
                   fontSize: 13,
-                  color: Colors.grey.shade500,
+                  color: CustomerColors.mutedText,
                 ),
                 floatingLabelBehavior: FloatingLabelBehavior.auto,
                 suffixIcon: const Icon(
                   Icons.calendar_today,
-                  color: Colors.red,
+                  color: CustomerColors.primaryBlue,
                   size: 18,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Colors.black, width: 1.2),
+                  borderSide: const BorderSide(
+                    color: CustomerColors.border,
+                    width: 1.4,
+                  ),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(8),
-                  borderSide: const BorderSide(color: Colors.black, width: 1.5),
+                  borderSide: const BorderSide(
+                    color: CustomerColors.primaryBlue,
+                    width: 1.6,
+                  ),
                 ),
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 10,
                   vertical: 6,
                 ),
               ),
-              style: const TextStyle(fontSize: 14),
+              style: const TextStyle(
+                fontSize: 14,
+                color: CustomerColors.textBlack,
+              ),
             ),
           ),
         ],
@@ -131,32 +140,7 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
     final double horizontalPadding = 16;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: Text(
-          S.current.account_ledger,
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true, // ✅ keeps title in center
-      ),
-
+      appBar: customerAppBar(context, title: S.current.account_ledger),
       body: Stack(
         children: [
           Padding(
@@ -168,18 +152,7 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.pink.shade100,
-                        blurRadius: 10,
-                        spreadRadius: 0,
-                        offset: const Offset(0, 0),
-                      ),
-                    ],
-                  ),
+                  decoration: customerCardDecoration(),
                   child: Column(
                     children: [
                       Row(
@@ -240,7 +213,7 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
                           },
                           child: Container(
                             decoration: BoxDecoration(
-                              color: Colors.blue.shade900,
+                              color: CustomerColors.primaryBlue,
                               borderRadius: BorderRadius.circular(8),
                             ),
                             alignment: Alignment.center,
@@ -248,7 +221,7 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
                               'SUBMIT',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppColors.white,
+                                color: CustomerColors.white,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -266,16 +239,18 @@ class _AccountLedgerScreenState extends State<AccountLedgerScreen> {
           Obx(() {
             return accountLedgerController.isLoading.value
                 ? Container(
-              color: Colors.black.withOpacity(0.3),
-              child: const Center(
-                child: CircularProgressIndicator(color: Colors.blue),
-              ),
-            )
+                    color: Colors.black.withValues(alpha: 0.3),
+                    child: const Center(
+                      child: CircularProgressIndicator(
+                        color: CustomerColors.primaryBlue,
+                      ),
+                    ),
+                  )
                 : const SizedBox.shrink();
           }),
         ],
       ),
-      backgroundColor: Colors.grey.shade100,
+      backgroundColor: CustomerColors.scaffoldBg,
     );
   }
 }

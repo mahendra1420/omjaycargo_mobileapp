@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/complain_controller.dart';
 import 'package:omjaycargo/data/models/barcode_model.dart';
 import 'package:omjaycargo/data/models/complain_models.dart';
@@ -13,7 +14,6 @@ import 'package:omjaycargo/helpers/helper.dart';
 import 'package:omjaycargo/helpers/screen_constant.dart';
 import 'package:omjaycargo/staff/services/hrms_expense_service.dart';
 
-import '../assets/app_assets.dart';
 import '../generated/l10n.dart';
 
 class ComplainScreen extends StatefulWidget {
@@ -76,7 +76,7 @@ class _ComplainScreenState extends State<ComplainScreen> {
     return Text(
       required ? '$label*' : label,
       style: const TextStyle(
-        color: AppColors.secoundPrimary,
+        color: CustomerColors.textBlack,
         fontSize: 15,
         fontWeight: FontWeight.bold,
       ),
@@ -92,7 +92,7 @@ class _ComplainScreenState extends State<ComplainScreen> {
     return InputDecoration(
       hintText: hintText,
       hintStyle: const TextStyle(
-        color: Colors.black54,
+        color: CustomerColors.mutedText,
         fontSize: 13.5,
       ),
       isDense: true,
@@ -106,16 +106,17 @@ class _ComplainScreenState extends State<ComplainScreen> {
         minWidth: 32,
       ),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Colors.black),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: CustomerColors.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Colors.black, width: 1),
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: CustomerColors.border, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(6),
-        borderSide: const BorderSide(color: Colors.black, width: 1.2),
+        borderRadius: BorderRadius.circular(8),
+        borderSide:
+            const BorderSide(color: CustomerColors.primaryBlue, width: 1.6),
       ),
     );
   }
@@ -490,35 +491,8 @@ class _ComplainScreenState extends State<ComplainScreen> {
             .join(' • ');
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade100,
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.bookingStatusCompleted,
-                width: 2,
-              ),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: Text(
-          S.current.complain,
-          style: const TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: S.current.complain),
       body: SingleChildScrollView(
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
@@ -528,19 +502,7 @@ class _ComplainScreenState extends State<ComplainScreen> {
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.pink.shade50,
-                      blurRadius: 14,
-                      spreadRadius: 4,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
+                decoration: customerCardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -666,21 +628,21 @@ class _ComplainScreenState extends State<ComplainScreen> {
                       decoration: InputDecoration(
                         hintText: S.current.description,
                         hintStyle: const TextStyle(
-                          color: Colors.black54,
+                          color: CustomerColors.mutedText,
                           fontSize: 15,
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: const BorderSide(
-                            color: Colors.black,
+                            color: CustomerColors.border,
                             width: 1.2,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: const BorderSide(
-                            color: Colors.black,
-                            width: 1.5,
+                            color: CustomerColors.primaryBlue,
+                            width: 1.6,
                           ),
                         ),
                         contentPadding: const EdgeInsets.symmetric(
@@ -688,7 +650,10 @@ class _ComplainScreenState extends State<ComplainScreen> {
                           vertical: 12,
                         ),
                       ),
-                      style: const TextStyle(fontSize: 14),
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: CustomerColors.textBlack,
+                      ),
                     ),
                     Helper.verticalSpace(16),
                     Center(
@@ -701,9 +666,10 @@ class _ComplainScreenState extends State<ComplainScreen> {
                               width: 78,
                               height: 78,
                               decoration: BoxDecoration(
+                                color: CustomerColors.softBlueTint,
                                 borderRadius: BorderRadius.circular(10),
                                 border: Border.all(
-                                  color: AppColors.secoundPrimary,
+                                  color: CustomerColors.primaryBlue,
                                   width: 2,
                                 ),
                               ),
@@ -727,14 +693,14 @@ class _ComplainScreenState extends State<ComplainScreen> {
                                             errorBuilder: (_, __, ___) =>
                                                 const Icon(
                                               Icons.image_outlined,
-                                              color: AppColors.primary,
+                                              color: CustomerColors.primaryBlue,
                                               size: 46,
                                             ),
                                           ),
                                         )
                                       : const Icon(
                                           Icons.image_outlined,
-                                          color: AppColors.primary,
+                                          color: CustomerColors.primaryBlue,
                                           size: 52,
                                         ),
                             ),
@@ -784,10 +750,11 @@ class _ComplainScreenState extends State<ComplainScreen> {
                         return ElevatedButton(
                           onPressed: submitting ? null : _handleSubmit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red.shade600,
+                            backgroundColor: CustomerColors.primaryBlue,
+                            foregroundColor: CustomerColors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 36),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: submitting
@@ -796,12 +763,12 @@ class _ComplainScreenState extends State<ComplainScreen> {
                                   width: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.white,
+                                    color: CustomerColors.white,
                                   ),
                                 )
                               : const Text(
                                   'SUBMIT',
-                                  style: TextStyle(color: AppColors.white),
+                                  style: TextStyle(color: CustomerColors.white),
                                 ),
                         );
                       }),
@@ -814,31 +781,22 @@ class _ComplainScreenState extends State<ComplainScreen> {
                 width: double.infinity,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.pink.shade50,
-                      blurRadius: 14,
-                      spreadRadius: 4,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                  border: Border.all(color: Colors.grey.shade200),
-                ),
+                decoration: customerCardDecoration(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(vertical: 6),
-                      color: Colors.grey.shade50,
+                      decoration: BoxDecoration(
+                        color: CustomerColors.softBlueTint,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
                       alignment: Alignment.center,
                       child: Text(
                         S.current.bulk_complain,
                         style: const TextStyle(
-                          color: AppColors.secoundPrimary,
+                          color: CustomerColors.textBlack,
                           fontSize: 22,
                           fontWeight: FontWeight.bold,
                         ),
@@ -848,7 +806,7 @@ class _ComplainScreenState extends State<ComplainScreen> {
                     Text(
                       S.current.upload_csv_file,
                       style: const TextStyle(
-                        color: AppColors.secoundPrimary,
+                        color: CustomerColors.primaryBlue,
                         fontSize: 15,
                         fontWeight: FontWeight.bold,
                       ),
@@ -864,9 +822,10 @@ class _ComplainScreenState extends State<ComplainScreen> {
                               onTap: _pickCsvFile,
                               child: Container(
                                 decoration: BoxDecoration(
+                                  color: CustomerColors.softBlueTint,
                                   borderRadius: BorderRadius.circular(10),
                                   border: Border.all(
-                                    color: AppColors.secoundPrimary,
+                                    color: CustomerColors.primaryBlue,
                                     width: 2,
                                   ),
                                 ),
@@ -876,8 +835,8 @@ class _ComplainScreenState extends State<ComplainScreen> {
                                       ? Icons.task_outlined
                                       : Icons.edit_document,
                                   color: _selectedCsvBytes != null
-                                      ? AppColors.secoundPrimary
-                                      : AppColors.primary,
+                                      ? CustomerColors.black
+                                      : CustomerColors.primaryBlue,
                                   size: 52,
                                 ),
                               ),
@@ -928,10 +887,11 @@ class _ComplainScreenState extends State<ComplainScreen> {
                         return ElevatedButton(
                           onPressed: bulkSubmitting ? null : _handleBulkSubmit,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red.shade600,
+                            backgroundColor: CustomerColors.primaryBlue,
+                            foregroundColor: CustomerColors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 36),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(6),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: bulkSubmitting
@@ -940,12 +900,12 @@ class _ComplainScreenState extends State<ComplainScreen> {
                                   width: 18,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: AppColors.white,
+                                    color: CustomerColors.white,
                                   ),
                                 )
                               : const Text(
                                   'SUBMIT',
-                                  style: TextStyle(color: AppColors.white),
+                                  style: TextStyle(color: CustomerColors.white),
                                 ),
                         );
                       }),
@@ -1053,9 +1013,9 @@ class _SearchablePickerDialogState<T>
     final maxDialogHeight = MediaQuery.of(context).size.height * 0.72;
 
     return Dialog(
-      backgroundColor: AppColors.white,
+      backgroundColor: CustomerColors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 24),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           maxHeight: maxDialogHeight,
@@ -1072,7 +1032,7 @@ class _SearchablePickerDialogState<T>
                 style: const TextStyle(
                   fontWeight: FontWeight.w500,
                   fontSize: 18,
-                  color: AppColors.black,
+                  color: CustomerColors.textBlack,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1088,28 +1048,28 @@ class _SearchablePickerDialogState<T>
                       onSubmitted: _triggerSearch,
                       style: const TextStyle(
                         fontSize: 16,
-                        color: AppColors.black,
+                        color: CustomerColors.textBlack,
                       ),
-                      decoration: InputDecoration(
+                      decoration: const InputDecoration(
                         hintText: 'Search',
-                        hintStyle: const TextStyle(
-                          color: Colors.grey,
+                        hintStyle: TextStyle(
+                          color: CustomerColors.mutedText,
                           fontSize: 16,
                         ),
                         border: UnderlineInputBorder(
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: CustomerColors.border),
                         ),
                         enabledBorder: UnderlineInputBorder(
-                          borderSide: BorderSide(color: Colors.grey.shade300),
+                          borderSide: BorderSide(color: CustomerColors.border),
                         ),
-                        focusedBorder: const UnderlineInputBorder(
+                        focusedBorder: UnderlineInputBorder(
                           borderSide: BorderSide(
-                            color: Colors.black87,
-                            width: 1.2,
+                            color: CustomerColors.primaryBlue,
+                            width: 1.6,
                           ),
                         ),
                         isDense: true,
-                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
                   ),
@@ -1119,7 +1079,7 @@ class _SearchablePickerDialogState<T>
                     icon: const Icon(
                       Icons.close,
                       size: 28,
-                      color: Colors.black,
+                      color: CustomerColors.pureBlack,
                     ),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -1136,7 +1096,9 @@ class _SearchablePickerDialogState<T>
                     return const Center(
                       child: Padding(
                         padding: EdgeInsets.all(24),
-                        child: CircularProgressIndicator(),
+                        child: CircularProgressIndicator(
+                          color: CustomerColors.primaryBlue,
+                        ),
                       ),
                     );
                   }
@@ -1147,7 +1109,7 @@ class _SearchablePickerDialogState<T>
                         child: Text(
                           error,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.errorColor),
+                          style: const TextStyle(color: CustomerColors.black),
                         ),
                       ),
                     );

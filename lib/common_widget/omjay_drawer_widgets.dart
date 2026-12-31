@@ -19,10 +19,10 @@ class OmJayDrawerIconBox extends StatelessWidget {
       width: 34,
       height: 34,
       decoration: BoxDecoration(
-        color: AppColors.white,
+        color: CustomerColors.softBlueTint,
         borderRadius: BorderRadius.circular(9),
         border: Border.all(
-          color: AppColors.secoundPrimary,
+          color: CustomerColors.primaryBlue,
           width: 1.3,
         ),
       ),
@@ -30,16 +30,18 @@ class OmJayDrawerIconBox extends StatelessWidget {
       child: assetPath != null
           ? Image.asset(
               assetPath!,
+              color: CustomerColors.primaryBlue,
+              colorBlendMode: BlendMode.srcIn,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) => Icon(
                 icon ?? Icons.circle_outlined,
-                color: AppColors.primary,
+                color: CustomerColors.primaryBlue,
                 size: 18,
               ),
             )
           : Icon(
               icon ?? Icons.circle_outlined,
-              color: AppColors.primary,
+              color: CustomerColors.primaryBlue,
               size: 18,
             ),
     );
@@ -65,7 +67,7 @@ class OmJayDrawerLogo extends StatelessWidget {
           assetErrorBuilder: (_, __, ___) => const Icon(
             Icons.local_shipping,
             size: 48,
-            color: AppColors.primary,
+            color: CustomerColors.primaryBlue,
           ),
         ),
       ),
@@ -101,7 +103,7 @@ class OmJayDrawerInfoRow extends StatelessWidget {
           child: Text(
             label,
             style: const TextStyle(
-              color: AppColors.secoundPrimary,
+              color: CustomerColors.primaryBlue,
               fontSize: 14.5,
               fontWeight: FontWeight.bold,
             ),
@@ -112,7 +114,7 @@ class OmJayDrawerInfoRow extends StatelessWidget {
           child: Text(
             value,
             style: const TextStyle(
-              color: AppColors.black,
+              color: CustomerColors.textBlack,
               fontSize: 13.5,
               fontWeight: FontWeight.w500,
             ),
@@ -148,13 +150,14 @@ class OmJayDrawerMenuButton extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: CustomerColors.white,
             borderRadius: BorderRadius.circular(14),
-            boxShadow: [
+            border: Border.all(color: CustomerColors.border),
+            boxShadow: const [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.08),
+                color: CustomerColors.cardShadow,
                 blurRadius: 10,
-                offset: const Offset(0, 3),
+                offset: Offset(0, 3),
               ),
             ],
           ),
@@ -168,7 +171,7 @@ class OmJayDrawerMenuButton extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.bold,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.black,
                   ),
                 ),
               ),
@@ -217,7 +220,20 @@ class OmJayDrawerFooter extends StatelessWidget {
 }
 
 /// Shared Yes / No confirmation dialog displayed before logging out.
-Future<bool> showOmJayLogoutConfirmDialog(BuildContext context) async {
+Future<bool> showOmJayLogoutConfirmDialog(
+  BuildContext context, {
+  bool customerTheme = false,
+}) async {
+  final Color iconBgColor = customerTheme
+      ? CustomerColors.softBlueTint
+      : const Color(0xFFFFEDEA);
+  final Color accentColor =
+      customerTheme ? CustomerColors.primaryBlue : AppColors.errorColor;
+  final Color cancelForeground =
+      customerTheme ? CustomerColors.black : AppColors.secoundPrimary;
+  final Color confirmBg =
+      customerTheme ? CustomerColors.black : AppColors.errorColor;
+
   final result = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
@@ -235,12 +251,12 @@ Future<bool> showOmJayLogoutConfirmDialog(BuildContext context) async {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFEDEA),
+                color: iconBgColor,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.logout,
-                color: AppColors.errorColor,
+                color: accentColor,
                 size: 20,
               ),
             ),
@@ -273,7 +289,7 @@ Future<bool> showOmJayLogoutConfirmDialog(BuildContext context) async {
                   height: 42,
                   child: OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.secoundPrimary,
+                      foregroundColor: cancelForeground,
                       side: const BorderSide(color: Color(0xFFD9DDE2)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),
@@ -293,7 +309,7 @@ Future<bool> showOmJayLogoutConfirmDialog(BuildContext context) async {
                   height: 42,
                   child: FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.errorColor,
+                      backgroundColor: confirmBg,
                       foregroundColor: AppColors.white,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(10),

@@ -48,3 +48,24 @@ class AppColors {
 
   static const lighterBg = Color(0xffeff2f1);
 }
+
+/// Dedicated Blue, White, and Black palette for the Customer UI screens.
+class CustomerColors {
+  CustomerColors._();
+
+  static const Color primaryBlue = Color(0xFF015A91);
+  static const Color accentBlue = Color(0xFF0D74B8);
+  static const Color deepNavy = Color(0xFF093A5E);
+  static const Color softBlueTint = Color(0xFFE9F1FF);
+
+  static const Color black = Color(0xFF1A222D);
+  static const Color pureBlack = Color(0xFF000000);
+  static const Color textBlack = Color(0xFF111827);
+  static const Color darkText = Color(0xFF334155);
+  static const Color mutedText = Color(0xFF64748B);
+
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color scaffoldBg = Color(0xFFF4F6F9);
+  static const Color border = Color(0xFFD9DDE2);
+  static const Color cardShadow = Color(0x14015A91);
+}

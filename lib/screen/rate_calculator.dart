@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/rate_calculator_controller.dart';
 import 'package:omjaycargo/helpers/helper.dart';
 import '../assets/app_assets.dart';
 import '../data/models/rate_calculator_model.dart';
 import '../generated/l10n.dart';
-import '../helpers/screen_constant.dart';
 
 class RateCalculator extends StatefulWidget {
   const RateCalculator({Key? key}) : super(key: key);
@@ -39,8 +39,8 @@ class _RateCalculatorState extends State<RateCalculator> {
         children: [
           TextSpan(
             text: label,
-            style: TextStyle(
-              color: Colors.blue.shade900,
+            style: const TextStyle(
+              color: CustomerColors.textBlack,
               fontSize: labelFontSize,
               fontWeight: FontWeight.bold,
             ),
@@ -53,7 +53,7 @@ class _RateCalculatorState extends State<RateCalculator> {
                 child: Text(
                   '*',
                   style: TextStyle(
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.primaryBlue,
                     fontSize: labelFontSize * 1.15,
                     fontWeight: FontWeight.bold,
                   ),
@@ -67,7 +67,17 @@ class _RateCalculatorState extends State<RateCalculator> {
 
   InputDecoration inputDecor() => InputDecoration(
     isDense: true,
+    filled: true,
+    fillColor: CustomerColors.white,
     contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+    enabledBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: CustomerColors.border),
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(8),
+      borderSide: const BorderSide(color: CustomerColors.primaryBlue, width: 1.6),
+    ),
     border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
   );
 
@@ -76,31 +86,8 @@ class _RateCalculatorState extends State<RateCalculator> {
     const double horizontalPadding = 16;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: Text(
-          S.current.rate_master,
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: S.current.rate_master),
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 18),
@@ -109,19 +96,7 @@ class _RateCalculatorState extends State<RateCalculator> {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-              BoxShadow(
-              color: Colors.pink.shade100, // 🌸 soft pink
-                blurRadius: 10,
-                spreadRadius: 0,
-                offset: const Offset(0, 0),
-              ),
-                ],
-                border: Border.all(color: Colors.grey.shade200),
-              ),
+              decoration: customerCardDecoration(),
               child: Column(
                 children: [
                   // Row 1 : Zone Type + Country
@@ -184,16 +159,22 @@ class _RateCalculatorState extends State<RateCalculator> {
                                 child: TextFormField(
                                   decoration: InputDecoration(
                                     hintText: selectedCountry ?? 'Select Destination Country',
-                                    hintStyle: const TextStyle(color: Colors.black),
+                                    hintStyle: const TextStyle(color: CustomerColors.textBlack),
                                     suffixIcon: const Icon(Icons.arrow_drop_down),
                                     isDense: true,
+                                    filled: true,
+                                    fillColor: CustomerColors.white,
                                     contentPadding: const EdgeInsets.symmetric(
                                       horizontal: 10,
                                       vertical: 8,
                                     ),
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: const BorderSide(color: CustomerColors.border),
+                                    ),
                                     border: OutlineInputBorder(
-                                      borderRadius: BorderRadius.circular(6),
-                                      borderSide: const BorderSide(color: Colors.black),
+                                      borderRadius: BorderRadius.circular(8),
+                                      borderSide: const BorderSide(color: CustomerColors.border),
                                     ),
                                   ),
                                 ),
@@ -286,11 +267,11 @@ class _RateCalculatorState extends State<RateCalculator> {
                       },
 
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.red.shade600,
+                        backgroundColor: CustomerColors.primaryBlue,
                         padding: const EdgeInsets.symmetric(horizontal: 36),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       ),
-                      child: const Text('SUBMIT', style: TextStyle(color: AppColors.white)),
+                      child: const Text('SUBMIT', style: TextStyle(color: CustomerColors.white)),
                     ),
                   ),
                 ],
@@ -301,25 +282,30 @@ class _RateCalculatorState extends State<RateCalculator> {
             Text(
               S.current.applied_rate_charges,
               textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Colors.blue.shade900,
-                fontSize: 24,
+              style: const TextStyle(
+                color: CustomerColors.textBlack,
+                fontSize: 22,
                 fontWeight: FontWeight.bold,
               ),
             ),
+            const SizedBox(height: 8),
             // Table Header
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                   horizontal: 14, vertical: 10),
-              child: Row(
+              decoration: BoxDecoration(
+                color: CustomerColors.black,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   Text(
                     "Service\nName",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.blue.shade900,
+                      color: CustomerColors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -328,7 +314,7 @@ class _RateCalculatorState extends State<RateCalculator> {
                     "Total",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.blue.shade900,
+                      color: CustomerColors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -337,7 +323,7 @@ class _RateCalculatorState extends State<RateCalculator> {
                     "Action",
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Colors.blue.shade900,
+                      color: CustomerColors.white,
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
                     ),
@@ -354,7 +340,7 @@ class _RateCalculatorState extends State<RateCalculator> {
               return const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
                 child: Center(
-                    child: CircularProgressIndicator(color: Colors.red)),
+                    child: CircularProgressIndicator(color: CustomerColors.primaryBlue)),
               );
             }
 
@@ -364,7 +350,11 @@ class _RateCalculatorState extends State<RateCalculator> {
                 child: Center(
                   child: Text(
                     "No services available",
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w500,
+                      color: CustomerColors.mutedText,
+                    ),
                   ),
                 ),
               );
@@ -374,7 +364,7 @@ class _RateCalculatorState extends State<RateCalculator> {
               ListView.builder(
                 shrinkWrap: true,
                 itemCount:dataList.length,
-                physics: NeverScrollableScrollPhysics(),
+                physics: const NeverScrollableScrollPhysics(),
                 itemBuilder: (context, index) {
                   final item = dataList[index];
 
@@ -383,19 +373,7 @@ class _RateCalculatorState extends State<RateCalculator> {
                     child: Container(
                       width: double.infinity,
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.pink.shade100, // 🌸 soft pink
-                            blurRadius: 10,
-                            spreadRadius: 0,
-                            offset: const Offset(0, 0),
-                          ),
-                        ],
-                        border: Border.all(color: Colors.grey.shade200),
-                      ),
+                      decoration: customerCardDecoration(),
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
@@ -404,30 +382,27 @@ class _RateCalculatorState extends State<RateCalculator> {
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w400,
+                              color: CustomerColors.textBlack,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
-                            '${item.totalBookingAmt?.toStringAsFixed(2) ?? '0.00'}',
+                            item.totalBookingAmt?.toStringAsFixed(2) ?? '0.00',
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w400,
+                              color: CustomerColors.primaryBlue,
+                              fontWeight: FontWeight.bold,
                             ),
                           ),
-                          GestureDetector(
+                          CustomerIconBox(
+                            darkSurface: false,
+                            size: 30,
+                            iconSize: 14,
+                            assetIcon: AppAssets.icBackIcon,
+                            fallbackIcon: Icons.visibility_outlined,
+                            tooltip: 'View Details',
                             onTap: () => _showRateResultDialog(context, item),
-                            child: Container(
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(10),
-                                border: Border.all(
-                                  color: AppColors.bookingStatusCompleted,
-                                  width: 2,
-                                ),
-                              ),
-                              padding: const EdgeInsets.all(5),
-                              child: Image.asset(AppAssets.icBackIcon, height: 14, width: 14),
-                            ),
                           ),
                         ],
                       ),
@@ -448,8 +423,15 @@ class _RateCalculatorState extends State<RateCalculator> {
       context: context,
       builder: (_) {
         return AlertDialog(
+          backgroundColor: CustomerColors.white,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          title: const Text('Rate Calculation Result'),
+          title: const Text(
+            'Rate Calculation Result',
+            style: TextStyle(
+              color: CustomerColors.textBlack,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
           content: SingleChildScrollView(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -469,7 +451,13 @@ class _RateCalculatorState extends State<RateCalculator> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Close', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Close',
+                style: TextStyle(
+                  color: CustomerColors.primaryBlue,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
           ],
         );
@@ -483,11 +471,17 @@ class _RateCalculatorState extends State<RateCalculator> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.w500)),
+          Text(
+            label,
+            style: const TextStyle(
+              fontWeight: FontWeight.w500,
+              color: CustomerColors.darkText,
+            ),
+          ),
           Text(
             value,
             style: TextStyle(
-              color: highlight ? Colors.green.shade700 : Colors.black87,
+              color: highlight ? CustomerColors.primaryBlue : CustomerColors.textBlack,
               fontWeight: highlight ? FontWeight.bold : FontWeight.normal,
             ),
           ),
@@ -528,6 +522,7 @@ class _CountrySearchDialogState extends State<CountrySearchDialog> {
     final double maxDialogHeight = MediaQuery.of(context).size.height * 0.8;
 
     return Dialog(
+      backgroundColor: CustomerColors.white,
       insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       child: Padding(
@@ -553,6 +548,7 @@ class _CountrySearchDialogState extends State<CountrySearchDialog> {
                   style: TextStyle(
                     fontWeight: FontWeight.bold,
                     fontSize: 16,
+                    color: CustomerColors.textBlack,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -560,15 +556,16 @@ class _CountrySearchDialogState extends State<CountrySearchDialog> {
                 // 🔹 Clean text field (bottom border only)
                 TextField(
                   controller: searchCtrl,
+                  style: const TextStyle(color: CustomerColors.textBlack),
                   decoration: const InputDecoration(
                     hintText: "Search",
-                    hintStyle: TextStyle(color: Colors.grey),
+                    hintStyle: TextStyle(color: CustomerColors.mutedText),
                     border: UnderlineInputBorder(),
                     enabledBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.grey, width: 1.2),
+                      borderSide: BorderSide(color: CustomerColors.border, width: 1.2),
                     ),
                     focusedBorder: UnderlineInputBorder(
-                      borderSide: BorderSide(color: Colors.red, width: 1.4),
+                      borderSide: BorderSide(color: CustomerColors.primaryBlue, width: 1.6),
                     ),
                     isDense: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 10),
@@ -587,13 +584,13 @@ class _CountrySearchDialogState extends State<CountrySearchDialog> {
                 Expanded(
                   child: isLoading
                       ? const Center(
-                    child: CircularProgressIndicator(color: Colors.red),
+                    child: CircularProgressIndicator(color: CustomerColors.primaryBlue),
                   )
                       : data.isEmpty
                       ? const Center(
                     child: Text(
                       "No countries found",
-                      style: TextStyle(color: Colors.grey),
+                      style: TextStyle(color: CustomerColors.mutedText),
                     ),
                   )
                       : ListView.separated(

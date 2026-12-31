@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart' hide FormData;
-import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/complain_controller.dart';
 import 'package:omjaycargo/data/models/complain_models.dart';
 
@@ -85,37 +85,8 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.allScreenBGColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.bookingStatusCompleted,
-                width: 2,
-              ),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: const Text(
-          'Send Message',
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: 'Send Message'),
       body: Column(
         children: [
           Expanded(
@@ -128,7 +99,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
               if (isLoading && messages.isEmpty) {
                 return const Center(
                   child: CircularProgressIndicator(
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.primaryBlue,
                   ),
                 );
               }
@@ -142,20 +113,20 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                       children: [
                         const Icon(
                           Icons.error_outline,
-                          color: AppColors.errorColor,
+                          color: CustomerColors.black,
                           size: 40,
                         ),
                         const SizedBox(height: 10),
                         Text(
                           error,
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: AppColors.black),
+                          style: const TextStyle(color: CustomerColors.textBlack),
                         ),
                         const SizedBox(height: 14),
                         ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.secoundPrimary,
-                            foregroundColor: AppColors.white,
+                            backgroundColor: CustomerColors.primaryBlue,
+                            foregroundColor: CustomerColors.white,
                           ),
                           onPressed: _loadMessages,
                           child: const Text('Retry'),
@@ -170,7 +141,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                 builder: (context, constraints) {
                   return RefreshIndicator(
                     onRefresh: _loadMessages,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.primaryBlue,
                     child: SingleChildScrollView(
                       controller: _scrollCtrl,
                       physics: const AlwaysScrollableScrollPhysics(),
@@ -206,7 +177,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
           SafeArea(
             top: false,
             child: Container(
-              color: AppColors.allScreenBGColor,
+              color: CustomerColors.white,
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
@@ -220,16 +191,16 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                       onSubmitted: (_) => _handleSend(),
                       style: const TextStyle(
                         fontSize: 15.5,
-                        color: AppColors.extraDarkBlack,
+                        color: CustomerColors.pureBlack,
                       ),
                       decoration: InputDecoration(
                         hintText: 'Message',
                         hintStyle: const TextStyle(
-                          color: Colors.grey,
+                          color: CustomerColors.mutedText,
                           fontSize: 15.5,
                         ),
                         filled: true,
-                        fillColor: const Color(0xFFF3F4F6),
+                        fillColor: CustomerColors.scaffoldBg,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           horizontal: 14,
@@ -237,23 +208,23 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                            color: Colors.grey.shade500,
+                          borderSide: const BorderSide(
+                            color: CustomerColors.border,
                             width: 1,
                           ),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
-                          borderSide: BorderSide(
-                            color: Colors.grey.shade500,
+                          borderSide: const BorderSide(
+                            color: CustomerColors.border,
                             width: 1,
                           ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                           borderSide: const BorderSide(
-                            color: AppColors.secoundPrimary,
-                            width: 1.4,
+                            color: CustomerColors.primaryBlue,
+                            width: 1.5,
                           ),
                         ),
                       ),
@@ -265,7 +236,7 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                     return Tooltip(
                       message: 'Send',
                       child: Material(
-                        color: AppColors.secoundPrimary,
+                        color: CustomerColors.primaryBlue,
                         shape: const CircleBorder(),
                         child: InkWell(
                           customBorder: const CircleBorder(),
@@ -279,13 +250,13 @@ class _ComplainChatScreenState extends State<ComplainChatScreen> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                        color: AppColors.white,
+                                        color: CustomerColors.white,
                                         strokeWidth: 2,
                                       ),
                                     )
                                   : const Icon(
                                       Icons.send_rounded,
-                                      color: AppColors.white,
+                                      color: CustomerColors.white,
                                       size: 22,
                                     ),
                             ),
@@ -331,7 +302,12 @@ class _ChatBubble extends StatelessWidget {
           margin: const EdgeInsets.symmetric(vertical: 6),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
-            color: isMine ? AppColors.secoundPrimary : const Color(0xFFFBC2C3),
+            color: isMine
+                ? CustomerColors.primaryBlue
+                : CustomerColors.softBlueTint,
+            border: isMine
+                ? null
+                : Border.all(color: CustomerColors.border),
             borderRadius: BorderRadius.circular(10),
           ),
           child: Column(
@@ -344,7 +320,7 @@ class _ChatBubble extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.secoundPrimary,
+                    color: CustomerColors.primaryBlue,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -353,7 +329,9 @@ class _ChatBubble extends StatelessWidget {
                 text,
                 style: TextStyle(
                   fontSize: 14.5,
-                  color: isMine ? AppColors.white : AppColors.extraDarkBlack,
+                  color: isMine
+                      ? CustomerColors.white
+                      : CustomerColors.pureBlack,
                 ),
               ),
               if (timestamp.isNotEmpty) ...[
@@ -362,7 +340,7 @@ class _ChatBubble extends StatelessWidget {
                   timestamp,
                   style: TextStyle(
                     fontSize: 10.5,
-                    color: isMine ? Colors.white70 : Colors.grey.shade600,
+                    color: isMine ? Colors.white70 : CustomerColors.mutedText,
                   ),
                 ),
               ],

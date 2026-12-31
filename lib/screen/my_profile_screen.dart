@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/repository/user_repository.dart';
 import 'package:omjaycargo/data/shared_preference.dart';
 
@@ -69,8 +69,9 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(message),
-          backgroundColor:
-              isSuccess ? AppColors.successColor : AppColors.errorColor,
+          backgroundColor: isSuccess
+              ? CustomerColors.primaryBlue
+              : CustomerColors.black,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -140,16 +141,17 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     }
   }
 
-  Widget _circularRedIcon(IconData icon) {
+  Widget _circularIcon(IconData icon) {
     return Container(
       width: 24,
       height: 24,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        border: Border.all(color: AppColors.primary, width: 1.1),
+        color: CustomerColors.softBlueTint,
+        border: Border.all(color: CustomerColors.primaryBlue, width: 1.1),
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 14, color: AppColors.primary),
+      child: Icon(icon, size: 14, color: CustomerColors.primaryBlue),
     );
   }
 
@@ -157,19 +159,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.pink.shade50,
-            blurRadius: 14,
-            spreadRadius: 4,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: customerCardDecoration(radius: 14),
       child: child,
     );
   }
@@ -178,7 +168,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
     return Text(
       text,
       style: const TextStyle(
-        color: AppColors.secoundPrimary,
+        color: CustomerColors.textBlack,
         fontSize: 15.5,
         fontWeight: FontWeight.bold,
       ),
@@ -199,20 +189,20 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: AppColors.white,
+            color: CustomerColors.white,
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: AppColors.secoundPrimary, width: 1.4),
+            border: Border.all(color: CustomerColors.primaryBlue, width: 1.4),
           ),
           child: Row(
             children: [
-              _circularRedIcon(icon),
+              _circularIcon(icon),
               const SizedBox(width: 14),
               Expanded(
                 child: Text(
                   value,
                   style: const TextStyle(
                     fontSize: 15,
-                    color: AppColors.black,
+                    color: CustomerColors.textBlack,
                     fontWeight: FontWeight.w400,
                   ),
                 ),
@@ -239,11 +229,11 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
         TextField(
           controller: controller,
           obscureText: obscureText,
-          style: const TextStyle(fontSize: 15, color: AppColors.black),
+          style: const TextStyle(fontSize: 15, color: CustomerColors.textBlack),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: const TextStyle(
-              color: Colors.black54,
+              color: CustomerColors.mutedText,
               fontSize: 14.5,
             ),
             isDense: true,
@@ -253,7 +243,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
             ),
             prefixIcon: Padding(
               padding: const EdgeInsets.only(left: 14, right: 12),
-              child: _circularRedIcon(Icons.lock_outline),
+              child: _circularIcon(Icons.lock_outline),
             ),
             prefixIconConstraints: const BoxConstraints(
               minWidth: 46,
@@ -264,21 +254,21 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
               icon: Icon(
                 obscureText ? Icons.visibility : Icons.visibility_off,
                 size: 20,
-                color: Colors.grey.shade600,
+                color: CustomerColors.mutedText,
               ),
               onPressed: onToggleVisibility,
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.border,
                 width: 1.4,
               ),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
               borderSide: const BorderSide(
-                color: AppColors.secoundPrimary,
+                color: CustomerColors.primaryBlue,
                 width: 1.8,
               ),
             ),
@@ -291,37 +281,8 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.allScreenBGColor,
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: AppColors.bookingStatusCompleted,
-                width: 2,
-              ),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: const Text(
-          'My Profile',
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: 'My Profile'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
         child: Column(
@@ -382,14 +343,14 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                     child: ElevatedButton(
                       onPressed: _isSubmitting ? null : _handleChangePassword,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: AppColors.white,
+                        backgroundColor: CustomerColors.primaryBlue,
+                        foregroundColor: CustomerColors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
                           vertical: 12,
                         ),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(6),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                       ),
                       child: _isSubmitting
@@ -398,7 +359,7 @@ class _MyProfileScreenState extends State<MyProfileScreen> {
                               height: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: AppColors.white,
+                                color: CustomerColors.white,
                               ),
                             )
                           : const Text(

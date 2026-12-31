@@ -57,7 +57,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
       Helper.showSnackBar(
         'Error',
         'Package name is unavailable',
-        backgroundColor: AppColors.errorColor,
+        backgroundColor: CustomerColors.black,
       );
       return;
     }
@@ -89,7 +89,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
         Helper.showSnackBar(
           'Error',
           'Could not open the app store link',
-          backgroundColor: AppColors.errorColor,
+          backgroundColor: CustomerColors.black,
         );
       }
     } catch (e) {
@@ -97,7 +97,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
         Helper.showSnackBar(
           'Error',
           'Could not open the app store link',
-          backgroundColor: AppColors.errorColor,
+          backgroundColor: CustomerColors.black,
         );
       }
     } finally {
@@ -127,9 +127,9 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
           decoration: const BoxDecoration(
             gradient: LinearGradient(
               colors: [
-                Color(0xFFFFFFFF),
+                CustomerColors.white,
                 Color(0xFFF4F8FC),
-                Color(0xFFFDECEB),
+                CustomerColors.softBlueTint,
               ],
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -161,7 +161,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                               style: TextStyle(
                                 fontSize: 22,
                                 fontWeight: FontWeight.bold,
-                                color: AppColors.secoundPrimary,
+                                color: CustomerColors.primaryBlue,
                               ),
                             ),
                           ),
@@ -171,7 +171,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             height: 132,
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
-                              color: AppColors.primary.withValues(alpha: 0.1),
+                              color: CustomerColors.primaryBlue
+                                  .withValues(alpha: 0.1),
                             ),
                             child: Center(
                               child: Container(
@@ -179,13 +180,13 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                                 height: 92,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  color: AppColors.secoundPrimary
-                                      .withValues(alpha: 0.12),
+                                  color: CustomerColors.black
+                                      .withValues(alpha: 0.08),
                                 ),
                                 child: const Icon(
                                   Icons.system_update_rounded,
                                   size: 48,
-                                  color: AppColors.primary,
+                                  color: CustomerColors.primaryBlue,
                                 ),
                               ),
                             ),
@@ -197,7 +198,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             style: const TextStyle(
                               fontSize: 26,
                               fontWeight: FontWeight.bold,
-                              color: AppColors.secoundPrimary,
+                              color: CustomerColors.textBlack,
                             ),
                           ),
                           const SizedBox(height: 12),
@@ -207,7 +208,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             style: const TextStyle(
                               fontSize: 15,
                               height: 1.5,
-                              color: AppColors.darkBlack,
+                              color: CustomerColors.darkText,
                             ),
                           ),
                           const SizedBox(height: 28),
@@ -218,17 +219,16 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                               vertical: 16,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.white,
+                              color: CustomerColors.white,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: AppColors.secoundPrimary
-                                    .withValues(alpha: 0.15),
+                                color: CustomerColors.border,
                               ),
-                              boxShadow: [
+                              boxShadow: const [
                                 BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.05),
+                                  color: CustomerColors.cardShadow,
                                   blurRadius: 14,
-                                  offset: const Offset(0, 6),
+                                  offset: Offset(0, 6),
                                 ),
                               ],
                             ),
@@ -238,27 +238,26 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                                   child: _VersionColumn(
                                     label: 'Installed Version',
                                     value: currentVersionLabel,
-                                    valueColor: AppColors.dullBlackColor,
+                                    valueColor: CustomerColors.mutedText,
                                   ),
                                 ),
                                 Container(
                                   padding: const EdgeInsets.all(8),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.primary
-                                        .withValues(alpha: 0.1),
+                                  decoration: const BoxDecoration(
+                                    color: CustomerColors.softBlueTint,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
                                     Icons.arrow_forward_rounded,
                                     size: 18,
-                                    color: AppColors.primary,
+                                    color: CustomerColors.primaryBlue,
                                   ),
                                 ),
                                 Expanded(
                                   child: _VersionColumn(
                                     label: 'Required Version',
                                     value: latestVersionLabel,
-                                    valueColor: AppColors.secoundPrimary,
+                                    valueColor: CustomerColors.primaryBlue,
                                   ),
                                 ),
                               ],
@@ -272,8 +271,8 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             child: ElevatedButton.icon(
                               onPressed: _isLaunching ? null : _openStoreLink,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                foregroundColor: AppColors.white,
+                                backgroundColor: CustomerColors.primaryBlue,
+                                foregroundColor: CustomerColors.white,
                                 elevation: 2,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
@@ -285,7 +284,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                                       height: 20,
                                       child: CircularProgressIndicator(
                                         strokeWidth: 2.2,
-                                        color: AppColors.white,
+                                        color: CustomerColors.white,
                                       ),
                                     )
                                   : const Icon(Icons.open_in_new_rounded),
@@ -304,7 +303,7 @@ class _ForceUpdateScreenState extends State<ForceUpdateScreen> {
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 12,
-                              color: AppColors.dullBlackColor
+                              color: CustomerColors.mutedText
                                   .withValues(alpha: 0.9),
                             ),
                           ),
@@ -343,7 +342,7 @@ class _VersionColumn extends StatelessWidget {
           textAlign: TextAlign.center,
           style: const TextStyle(
             fontSize: 12,
-            color: AppColors.dullBlackColor,
+            color: CustomerColors.mutedText,
           ),
         ),
         const SizedBox(height: 6),

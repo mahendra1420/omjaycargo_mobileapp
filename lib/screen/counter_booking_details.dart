@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:omjaycargo/assets/app_assets.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/helpers/helper.dart';
 import '../generated/l10n.dart';
 
@@ -14,54 +14,13 @@ class CounterBookingDetails extends StatefulWidget {
 }
 
 class _CounterBookingDetailsState extends State<CounterBookingDetails> {
-  final double buttonSize = 30; // smaller size
-
   @override
   Widget build(BuildContext context) {
     final booking = widget.booking; // short alias
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        title: Stack(
-          alignment: Alignment.center,
-          children: [
-            Center(
-              child: Text(
-                S.current.counter_booking_view,
-                style: TextStyle(
-                  color: AppColors.bookingStatusCompleted,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-            Align(
-              alignment: Alignment.centerLeft,
-              child:GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 32,
-                  height: 32,
-                  margin: const EdgeInsets.only(left: 8),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8
-                    ),
-                    border: Border.all(
-                        color: AppColors.bookingStatusCompleted, width: 2),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(4.0),
-                    child: Image.asset(AppAssets.icBackIcon),
-                  ),
-                ),
-              ),
-
-            ),
-          ],
-        ),
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: S.current.counter_booking_view),
 
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 12,vertical: 8),
@@ -72,19 +31,7 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                   horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.pink.shade100,
-                    blurRadius: 10,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 0),
-                  ),
-                ],
-                border: Border.all(color: Colors.grey.shade200),
-              ),
+              decoration: customerCardDecoration(),
               child: Column(
                 children: [
                   // 🔹 Booking Info Section
@@ -130,19 +77,7 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                   horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.pink.shade100,
-                    blurRadius: 10,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 0),
-                  ),
-                ],
-                border: Border.all(color: Colors.grey.shade200),
-              ),
+              decoration: customerCardDecoration(),
               child:Column(
                 children: [
                   // 🔹 Charges Section
@@ -172,19 +107,7 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(
                   horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.pink.shade100,
-                    blurRadius: 10,
-                    spreadRadius: 0,
-                    offset: const Offset(0, 0),
-                  ),
-                ],
-                border: Border.all(color: Colors.grey.shade200),
-              ),
+              decoration: customerCardDecoration(),
               child:Column(
                 children: [
                   _buildSectionTitle("${S.current.sub_total_1} ${booking?.subTotal1 ?? '-'}", ""),
@@ -202,37 +125,49 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
                     child: Column(
                       children: [
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                LabelValueWidget(label: S.current.s_gst, value: booking?.sGSTPercentage ?? "-"),
-                                LabelValueWidget(label: S.current.s_gst_amt, value: booking?.sGSTAmt?.toString() ?? "-"),
-                              ],
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LabelValueWidget(label: S.current.s_gst, value: booking?.sGSTPercentage ?? "-"),
+                                  LabelValueWidget(label: S.current.s_gst_amt, value: booking?.sGSTAmt?.toString() ?? "-"),
+                                ],
+                              ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                LabelValueWidget(label: S.current.c_gst, value: booking?.cGSTPercentage ?? "-"),
-                                LabelValueWidget(label: S.current.c_gst_amt, value: booking?.cGSTAmt?.toString() ?? "-"),
-                              ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LabelValueWidget(label: S.current.c_gst, value: booking?.cGSTPercentage ?? "-"),
+                                  LabelValueWidget(label: S.current.c_gst_amt, value: booking?.cGSTAmt?.toString() ?? "-"),
+                                ],
+                              ),
                             ),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                LabelValueWidget(label: S.current.i_gst, value: booking?.iGSTPercentage ?? "-"),
-                                LabelValueWidget(label: S.current.i_gst_amt, value: booking?.iGSTAmt?.toString() ?? "-"),
-                              ],
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  LabelValueWidget(label: S.current.i_gst, value: booking?.iGSTPercentage ?? "-"),
+                                  LabelValueWidget(label: S.current.i_gst_amt, value: booking?.iGSTAmt?.toString() ?? "-"),
+                                ],
+                              ),
                             ),
                           ],
                         ),
                         Helper.verticalSpace(8),
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            LabelValueWidget(label: S.current.total_tax, value: booking?.totalTax?.toString() ?? "-"),
-                            LabelValueWidget(label: S.current.total_amt, value: booking?.totalBookingAmt?.toString() ?? "-"),
+                            Expanded(
+                              child: LabelValueWidget(label: S.current.total_tax, value: booking?.totalTax?.toString() ?? "-"),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: LabelValueWidget(label: S.current.total_amt, value: booking?.totalBookingAmt?.toString() ?? "-"),
+                            ),
                           ],
                         ),
                       ],
@@ -251,7 +186,8 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
   }
 
   /// Section title with optional subtitle
-  Widget _buildSectionTitle(String title, String value) {
+  Widget _buildSectionTitle(String title, String? value) {
+    final subtitle = value?.trim() ?? '';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8.0),
       child: Column(
@@ -259,19 +195,19 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
           Center(
             child: Text(
               title,
-              style: TextStyle(
-                color: AppColors.bookingStatusCompleted,
+              style: const TextStyle(
+                color: CustomerColors.primaryBlue,
                 fontSize: 20,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
-          if (value.isNotEmpty)
+          if (subtitle.isNotEmpty)
             Center(
               child: Text(
-                value,
-                style: TextStyle(
-                  color: AppColors.black,
+                subtitle,
+                style: const TextStyle(
+                  color: CustomerColors.textBlack,
                   fontSize: 16,
                   fontWeight: FontWeight.w400,
                 ),
@@ -291,7 +227,7 @@ class _CounterBookingDetailsState extends State<CounterBookingDetails> {
       margin: const EdgeInsets.symmetric(vertical: 8),
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: AppColors.allScreenBGColor,
+        color: CustomerColors.white,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
@@ -321,16 +257,16 @@ class LabelValueWidget extends StatelessWidget {
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: AppColors.bookingStatusCompleted,
+            style: const TextStyle(
+              color: CustomerColors.primaryBlue,
               fontSize: 16,
               fontWeight: FontWeight.bold,
             ),
           ),
           Text(
             value,
-            style: TextStyle(
-              color: AppColors.black,
+            style: const TextStyle(
+              color: CustomerColors.textBlack,
               fontSize: 14,
               fontWeight: FontWeight.w400,
             ),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:omjaycargo/assets/app_colors.dart';
+import 'package:omjaycargo/common_widget/customer_ui.dart';
 import 'package:omjaycargo/data/controller/service_availbility_controller.dart';
 import 'package:omjaycargo/helpers/helper.dart';
-import '../assets/app_assets.dart';
 import '../data/shared_preference.dart';
 import '../generated/l10n.dart';
 
@@ -66,31 +66,8 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
     final double horizontalPadding = 16;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.allScreenBGColor,
-        automaticallyImplyLeading: false,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            margin: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: AppColors.bookingStatusCompleted,width:2),
-            ),
-            padding: const EdgeInsets.all(5),
-            child: Image.asset(AppAssets.icBackIcon, height: 10, width: 10),
-          ),
-        ),
-        title: Text(
-          S.current.service_availability,
-          style: TextStyle(
-            color: AppColors.bookingStatusCompleted,
-            fontSize: 22,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: CustomerColors.scaffoldBg,
+      appBar: customerAppBar(context, title: S.current.service_availability),
 
       body: Padding(
         padding: EdgeInsets.symmetric(
@@ -116,19 +93,23 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                               controller: pinCodeController,
                               decoration: InputDecoration(
                                 hintText: S.current.hint_entre_your_pincode,
-                                hintStyle: const TextStyle(color: Colors.grey),
+                                hintStyle: const TextStyle(
+                                  color: CustomerColors.mutedText,
+                                ),
+                                filled: true,
+                                fillColor: CustomerColors.white,
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
                                   borderSide: const BorderSide(
-                                    color: AppColors.secoundPrimary,
-                                    width: 1.9,
+                                    color: CustomerColors.border,
+                                    width: 1.5,
                                   ),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(8),
                                   borderSide: const BorderSide(
-                                    color: AppColors.secoundPrimary,
-                                    width: 1.5,
+                                    color: CustomerColors.primaryBlue,
+                                    width: 1.8,
                                   ),
                                 ),
                                 contentPadding: const EdgeInsets.symmetric(
@@ -136,7 +117,10 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                                   vertical: 6,
                                 ),
                               ),
-                              style: const TextStyle(fontSize: 14),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                color: CustomerColors.textBlack,
+                              ),
                             ),
                           ),
                         ),
@@ -144,28 +128,29 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                         ElevatedButton(
                           onPressed: _onSearchPressed,
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.red.shade600,
+                            backgroundColor: CustomerColors.primaryBlue,
+                            foregroundColor: CustomerColors.white,
                             padding: const EdgeInsets.symmetric(horizontal: 26),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(4),
+                              borderRadius: BorderRadius.circular(8),
                             ),
                           ),
                           child: Text(
                             S.current.search,
-                            style: TextStyle(color: AppColors.white),
+                            style: const TextStyle(color: CustomerColors.white),
                           ),
                         ),
                       ],
                     ),
 
-                    Helper.verticalSpace(10),
+                    Helper.verticalSpace(14),
 
-                    Text(
+                    const Text(
                       "Available Service List",
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Colors.blue.shade900,
-                        fontSize: 24,
+                        color: CustomerColors.textBlack,
+                        fontSize: 22,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -177,53 +162,52 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 14, vertical: 10),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: CustomerColors.black,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.grey.shade300,
-                            blurRadius: 14,
-                            spreadRadius: 4,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                        border: Border.all(color: Colors.grey.shade200),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceAround,
                         children: [
-                          Text(
-                            "Service\nName",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.blue.shade900,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                          const Expanded(
+                            child: Text(
+                              "Service\nName",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: CustomerColors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
-                          Text(
-                            S.current.availability,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.blue.shade900,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                          Expanded(
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                S.current.availability,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: CustomerColors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ),
-                          Text(
-                            "ODA\nApplicable",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.blue.shade900,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
+                          const Expanded(
+                            child: Text(
+                              "ODA\nApplicable",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: CustomerColors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
 
-                    Helper.verticalSpace(18),
+                    Helper.verticalSpace(12),
 
                     if (response == null || response.data == null || response.data!.isEmpty)
                       const Padding(
@@ -232,7 +216,10 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                           child: Text(
                             "No services available",
                             style: TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w500),
+                              fontSize: 16,
+                              fontWeight: FontWeight.w500,
+                              color: CustomerColors.mutedText,
+                            ),
                           ),
                         ),
                       )
@@ -249,19 +236,7 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.symmetric(
                                   horizontal: 14, vertical: 18),
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: Colors.pink.shade100, // 🌸 soft pink
-                                    blurRadius: 10,
-                                    spreadRadius: 0,
-                                    offset: const Offset(0, 0),
-                                  ),
-                                ],
-                                border: Border.all(color: Colors.grey.shade200),
-                              ),
+                              decoration: customerCardDecoration(),
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.spaceAround,
 
@@ -269,8 +244,8 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                                   Text(
                                     _formatProductName(item.productName),
                                     style: const TextStyle(
-                                      color: Colors.black,
-                                      fontSize: 10,
+                                      color: CustomerColors.textBlack,
+                                      fontSize: 11,
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
@@ -278,39 +253,39 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
                                   Container(
                                     decoration: BoxDecoration(
                                       color: item.availability == 1
-                                          ? AppColors.secoundPrimary
-                                          : AppColors.errorColor,borderRadius: BorderRadius.all(Radius.circular(5))
-                                      
+                                          ? CustomerColors.primaryBlue
+                                          : CustomerColors.black,
+                                      borderRadius: const BorderRadius.all(
+                                        Radius.circular(5),
+                                      ),
                                     ),
                                     child: Padding(
-                                      padding: const EdgeInsets.all(1.0),
+                                      padding: const EdgeInsets.all(2.0),
                                       child: Icon(
                                         item.availability == 1
                                             ? Icons.check
                                             : Icons.close,
-                                        color: item.availability == 1
-                                            ? Colors.white
-                                            : Colors.white,
+                                        color: CustomerColors.white,
                                         size: 18,
                                       ),
                                     ),
                                   ),
                                   Container(
                                     decoration: BoxDecoration(
-                                        color:  item.availability == 1
-                                            ? AppColors.secoundPrimary
-                                            : AppColors.errorColor,borderRadius: BorderRadius.all(Radius.circular(5))
-
+                                      color: item.availability == 1
+                                          ? CustomerColors.primaryBlue
+                                          : CustomerColors.black,
+                                      borderRadius: const BorderRadius.all(
+                                        Radius.circular(5),
+                                      ),
                                     ),
                                     child: Padding(
-                                      padding: const EdgeInsets.all(1.0),
+                                      padding: const EdgeInsets.all(2.0),
                                       child: Icon(
                                         item.availability == 1
                                             ? Icons.check
                                             : Icons.close,
-                                        color: item.availability == 1
-                                            ? Colors.white
-                                            : Colors.white,
+                                        color: CustomerColors.white,
                                         size: 18,
                                       ),
                                     ),
@@ -329,9 +304,11 @@ class _ServiceAvailibilityScreenState extends State<ServiceAvailibilityScreen> {
               if (controller.isLoading.value)
                 Positioned.fill(
                   child: Container(
-                    color: Colors.white.withOpacity(0.4),
+                    color: CustomerColors.white.withValues(alpha: 0.5),
                     child: const Center(
-                      child: CircularProgressIndicator(color: Colors.red),
+                      child: CircularProgressIndicator(
+                        color: CustomerColors.primaryBlue,
+                      ),
                     ),
                   ),
                 ),
